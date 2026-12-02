@@ -1,0 +1,67 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-02T14:43:49",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442",
+            "violations": []
+        },
+        {
+            "path": "/Power/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442/b8b70acc-28fb-5dd5-9037-0e8256629c20",
+            "violations": []
+        },
+        {
+            "path": "/MCU/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442/a142304d-092c-5b07-aefb-22d891268510",
+            "violations": []
+        },
+        {
+            "path": "/CAN/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442/27c5c387-8d69-5113-8024-cd64049657ab",
+            "violations": []
+        },
+        {
+            "path": "/Modem/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442/0f30c20e-f526-5a32-a3be-e0c213edab40",
+            "violations": []
+        },
+        {
+            "path": "/Storage_USB/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442/5bb8fdf5-a611-5b82-9685-ada26027ca72",
+            "violations": []
+        },
+        {
+            "path": "/Connectors/",
+            "uuid_path": "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442/72a1ab68-c682-5502-8844-ac05eaeb0453",
+            "violations": []
+        }
+    ],
+    "source": "OVMS-Lite.kicad_sch"
+}

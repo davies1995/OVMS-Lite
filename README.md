@@ -101,6 +101,9 @@ docs/
   verified_findings.md                           facts extracted and verified from OVMS source + v3.3 schematics
   design_review.md                               requirement-by-requirement review, deviations, open items
   original_brief.md                              the original project brief (historical)
+  context/                                       hand-over notes: project_notes.md, session_log.md (decisions, traps,
+                                                 exact rebuild/route commands), decoded OVMS v3.3 schematic text
+  reports/                                       final KiCad ERC / DRC reports for rev A
 tools/                                           Python generators and checkers (see below)
 ```
 

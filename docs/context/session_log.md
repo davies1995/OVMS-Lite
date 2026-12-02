@@ -1,0 +1,93 @@
+# OVMS-Lite: design session log (2026-12-02)
+
+A condensed record of how rev A was produced, the decisions taken, and the problems hit. Read this before changing the design.
+
+## 1. Verification groundwork
+- Searched the OVMS 3.3.006 source: `main/ovms_peripherals.h` holds the default GPIO map. This confirmed the brief's GPIO table, CAN2 = CS5/INT34, CAN3 = CS27/INT35, modem UART RX13/TX4, MAX7317 ports, and SDCARD 14/15/2/39.
+- sdkconfig.default.hw31: 16 MB flash, PSRAM enabled, so an ESP32-WROVER-E-N16R8 is required.
+- `vehicle_smarteq` registers CAN1 only (500 k, listen by default).
+- v3.3 schematic PDFs are in the clone (`vehicle/hardware/v3.3`). Their text uses Identity-H fonts, so it was decoded with a stdlib parser (`tools/pdf_text_identity_h.py`). Pages were later rendered with PyMuPDF (`tools/pdf_render.py`) and checked visually. Findings:
+  - CAN2/3 transceiver Rs is driven by the MCP2515 RX0BF+RX1BF pins (tied), with a 10 k pull-up. The firmware drives BFPCTRL (0x0C = active, 0x3C = listen).
+  - LBK is NC; TXnRTS are tied to 100 k; CLKOUT is NC; RESET/CS have 10 k pull-ups.
+  - Modem R18 4.7 k pulls FLIGHTMODE (pad 54) up, not BOOT_CFG0.
+  - **IO0 and IO2/SD_DATA0 are tied** on v3.3 (wire-width segments with junctions), then 470R to the BOOT button.
+  - The ADC divider is 500 k / 100 k + 100 nF (firmware factor12v default 195.7).
+  - CP2102 serial: 470R on CP TXD → ESP RXD0 and **12 k** on ESP TXD0 → CP RXD.
+
+## 2. SIM7600G-H footprint
+- Built from Hardware Design V1.08: Fig 4 (land pattern, p23) and Fig 2 (pin assignment, p15).
+- Fig 4 is Fig 2 rotated 90° CW, **not mirrored**. The 21-pad side, the "1 PIN" mark and the chamfered pad 120 all agree.
+- Pads were measured from the embedded figure image (15.04 px/mm, scaled from the 4.0 mm centre pitch):
+  - outer pads 0.6×2.0 on the module edge, 1.0 pitch;
+  - inner ring 1.1×1.6 at ±12.0, 1.8 pitch;
+  - 16 centre pads 3.1 mm at a 4.0 pitch (pad 120 chamfered);
+  - 2.4 mm copper keep-out.
+- Verified by overlaying all 135 pads on the figure and by a KiCad render. Script: `tools/gen_sim7600_fp.py`.
+- The symbol was checked against Table 3 of V1.08: 0 mismatches (`tools/verify_sim7600.py`). V1.08 calls pad 85 "USB_BOOT"; V1.00 called it BOOT_CFG0.
+
+## 3. Schematic generation
+- `tools/design.py` is the single netlist source. `tools/gen_sch.py` emits a hierarchical KiCad 10 schematic: root + Power, MCU, CAN, Modem, Storage_USB and Connectors. Connections are made by labels on pin endpoints: global labels for multi-sheet nets, no-connect flags on unused pins.
+- Symbol UUIDs are deterministic (uuid5 of the ref), so regenerating keeps the PCB linked.
+- Library traps found:
+  - **KiCad `Transistor_BJT:S8050` is TO-92 E-B-C numbering.** SOT-23 S8050 is 1 = B, 2 = E, 3 = C, so use `Q_NPN_BEC`. `tools/audit_fp.py` checks symbol/footprint pin consistency.
+  - The KiCad 10 ESP32-WROOM-32E symbol uses the stacked pin number `[1,15,38,39]` for GND.
+  - The WROVER-E land pattern is 19 pads per side (Espressif datasheet v2.4 Fig 15), not WROOM's 14/10/14; the pin numbering is the same. Custom footprint: `tools/gen_custom_parts.py`.
+  - Generic SIM_Card has no shield pin, so use `SIM_Card_Shielded`.
+- ERC exceptions handled by overriding embedded pin types: MCP2515 SO and RXnBF set to tri_state (shared MISO; tied RXnBF).
+
+## 4. PCB
+- `tools/gen_pcb.py` builds the board from the netlist with the pcbnew API. It has a FIXED placement table and auto-packs passives next to their signal anchor on both sides.
+- Rules and net classes live in **`.kicad_pro`**, not the board, so `tools/set_rules.py` writes them:
+  - PCBWay 4-layer minimums: 0.127 mm track/clearance, 0.2 mm drill, 0.45 mm via.
+  - Classes: Default 0.2 mm; Power 0.6 mm; Rail3V3 0.35 mm; RF 0.35 mm with 0.3 mm clearance.
+- In2 carries an L-shaped VBAT_MDM plane under the modem down to its buck. In1 is a solid GND plane. F/B have GND pours.
+- Routing: Freerouting 2.6.0 with `freerouting.rules` (In1 off-limits) and a 15-minute `--router.job_timeout` gave 0 unrouted.
+- Post-route steps:
+  - `stitch.py`: GND stitching vias.
+  - `fixups.py`: removes vias in rule areas and adds two short GND links.
+  - `island_vias.py`: vias into GND islands.
+  - `link_pad.py` / `tp_place.py`: single-connection fixes.
+  - `clean_dangling.py`: removes dangling track stubs.
+  - `silk_tidy.py`: tents vias, hides passive refs, places refs and functional labels.
+  - `sync_paths.py`: links footprints to symbols; syncs DNP, BOM-exclusion and MPN fields.
+
+## 5. Traps and lessons
+- **`board.Save()` in pcbnew rewrites `OVMS-Lite.kicad_pro`** with whatever rules were loaded. Loading a *copy* of the board under another filename loads default rules, and the next save wipes the project rules. Always run `tools/set_rules.py` before DRC, export or routing. Never route a copy with a different name.
+- Freerouting's own violation count reflects the rules in the DSN. If it reports hundreds of violations, the DSN was exported with wrong rules.
+- Freerouting writes its output only at the end. Use `--router.job_timeout` so a stopped run still saves its best result.
+- In KiCad 10 SWIG, `board.Remove()` of a PCB_TEXT then reusing the board can crash (access violation). Use `board.Delete()`.
+- `kicad-cli pcb drc ... | Select-Object -First N` truncates the JSON report. Don't pipe-limit kicad-cli.
+- PowerShell 5.1: inline Python with quotes/regex inside `-c` breaks. Write scripts to files. A here-string piped to `git commit -F -` doesn't work; use a message file.
+- Packing parts by courtyard alone isn't enough: also check existing tracks and vias, and unplated holes block both sides.
+- Placement must clear H1–H6, the ESP32 antenna keep-out (x 0–21, y 0–7.5 mm) and footprint rule areas (SIM7600 keep-out, nano-SIM).
+
+## 6. Deviations from OVMS v3.3 (intentional)
+- Merged mainboard + modem; direct OBD-II plug (placeholder footprint); no SW_12V/BTS452R.
+- New power path with Li-Po backup; TPS62130 for the modem (3.94 V) instead of AOZ1280; TLV62569 for 3.3 V.
+- Hardware read-only OR gates; fan output; six mounting holes; NUP2105L CAN ESD; USBLC6 on USB.
+- D16 removed (no legal GND connection; it protected only SD DAT1–3, which never reach the ESP32 in 1-bit mode).
+- FLIGHTMODE has no ESD diode (an internal-only line); the PWRKEY ESD diode is omitted.
+- Added from the SIM7600 datasheet: 5 V TVS on VBAT, 1 µF at the VBAT pads, test pads on USB_BOOT and VDD_1V8.
+
+## 7. Rebuild / verify / route commands
+```powershell
+# schematic + checks (normal python)
+cd C:\home\claude\OVMS-Lite\tools; python gen_sch.py; cd ..
+& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" sch erc --format json -o erc.json OVMS-Lite.kicad_sch
+& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" sch export netlist --format kicadsexpr -o OVMS-Lite.net OVMS-Lite.kicad_sch
+python tools\verify_fw.py; python tools\verify_v33.py; python tools\verify_sim7600.py; python tools\audit_fp.py
+
+# keep the routed board in sync after schematic edits (KiCad python)
+& "C:\Program Files\KiCad\10.0\bin\python.exe" tools\add_parts.py      # new parts only
+& "C:\Program Files\KiCad\10.0\bin\python.exe" tools\sync_paths.py
+python tools\set_rules.py
+& "C:\Program Files\KiCad\10.0\bin\kicad-cli.exe" pcb drc --schematic-parity --refill-zones --save-board --format json -o drc.json OVMS-Lite.kicad_pcb
+python tools\drc_summary.py drc.json
+
+# full re-route (e.g. after the OBD footprint change)
+& "C:\Program Files\KiCad\10.0\bin\python.exe" tools\gen_pcb.py; python tools\set_rules.py
+& "C:\Program Files\KiCad\10.0\bin\python.exe" tools\route.py export
+& "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\java.exe" -jar "$env:USERPROFILE\.kicad-mcp\freerouting.jar" -de OVMS-Lite.dsn -do OVMS-Lite.ses -dr freerouting.rules -mp 80 --router.job_timeout=900 --gui.enabled=false
+& "C:\Program Files\KiCad\10.0\bin\python.exe" tools\route.py import
+#   then: stitch.py, fixups.py, island_vias.py, clean_dangling.py (loop with DRC), silk_tidy.py, sync_paths.py, set_rules.py, DRC
+```

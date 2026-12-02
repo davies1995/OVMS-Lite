@@ -19,6 +19,7 @@ OVMS-Lite.unrouted.kicad_pcb
 freerouting*.log
 drc*.json
 erc*.json
+!docs/reports/*.json
 OVMS-Lite.net
 
 # intermediate renders at the project root (final images live in docs/images)
