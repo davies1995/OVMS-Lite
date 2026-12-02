@@ -1,2 +1,145 @@
 # OVMS-Lite
-budget version of ovms board to be manufactured
+
+A compact, self-manufacturable **Open Vehicle Monitoring System (OVMS) v3.3-compatible** module that plugs straight
+into a car's **OBD-II port** and runs the **stock OVMS firmware**: no firmware changes, no DB9/DA26 cable.
+Designed in **KiCad 10** for assembly by **PCBWay**, primarily for the **Smart ForFour EQ (453)**, but usable on any
+vehicle OVMS supports.
+
+| | |
+|---|---|
+| Status | **Rev A: schematic and layout complete and routed; not yet fabricated.** See [Before ordering](#before-ordering) |
+| Board | 61 × 120 mm, 4 layers (F.Cu / In1 GND plane / In2 signals + modem supply plane / B.Cu), 1.6 mm, parts on both sides |
+| Checks | ERC 0 · DRC 0 errors / 0 warnings · 0 unconnected · schematic↔PCB parity 0 issues |
+| Firmware | stock OVMS v3 (tested against source tag **3.3.006**; default GPIO map, HW base 3.1+) |
+
+![Top](docs/images/render_top.png)
+
+## Features
+
+- **ESP32-WROVER-E-N16R8**: 16 MB flash + 8 MB PSRAM, which the stock build requires. Wi-Fi/BT PCB antenna at the board end, with a copper keep-out on every layer.
+- **SIMCom SIM7600G-H**: LTE Cat-4 + GNSS. MAIN / AUX / GNSS on U.FL, active-GNSS antenna bias, nano-SIM.
+- **3 CAN buses**, wired exactly as OVMS v3.3:
+  - CAN1: ESP32 TWAI + SN65HVD233, on OBD pins 6/14.
+  - CAN2 and CAN3: MCP2515 @16 MHz + SN65HVD233. They can be routed to OBD pins 3/11 and 12/13 by solder jumpers (open by default).
+  - 120 Ω terminations on solder jumpers (open by default). NUP2105L ESD on each bus.
+- **Hardware READ-ONLY / READ-WRITE slide switch** on the board edge:
+  - In read-only, 74LVC1G32 OR gates force every transceiver's `Rs` pin high. That's the same receive-only standby the firmware uses for listen mode, so nothing can transmit (not even ACK bits), whatever the firmware does.
+  - It fails safe to read-only (100 kΩ pull-up). The amber **R/O** LED shows the mode.
+  - Firmware can read the switch on expander port 9: `egpio input`.
+- **Backup battery:** a 1S Li-Po (3.7 V, e.g. 5000 mAh) on a **JST-PH 2.0** socket keeps the module running when the car's 12 V is gone.
+  - TP4056 charger at 600 mA, which charges only between about 3 °C and 45 °C (board NTC).
+  - P-FET load-sharing: switchover is automatic.
+  - Both bucks run at 100 % duty on battery.
+- **microSD** (1-bit SDMMC, same pins as v3.3) and **USB-C console/programming** (CP2102N with DTR/RTS auto-reset) side by side on the left edge.
+- **Optional 3.7 V fan output**, normally unused: JST-XH 2-pin header, P-FET switch, off by default.
+  - `egpio output 6 0` turns it on and `egpio output 6 1` turns it off.
+  - Bridging solder jumper JP8 makes it always-on.
+- **6 × M3 mounting holes** (plated, GND), two either side of the OBD plug.
+
+## Block diagram
+
+```
+OBD-II pin16 12V ─ PTC 1.1A/60V ─ TVS SMBJ33CA ─ SS310 ─ TPS54360 (60V) ─► V5 (5.0V) ◄─ SS34 ◄─ USB-C VBUS
+                                   └─ 500k/100k ─► ADC_IN (GPIO36, firmware factor12v 195.7)
+V5 ─► TP4056 charger ─► VBAT (1S Li-Po, JST-PH)
+V5 ─ SS54 ─┐
+VBAT ─ AO3401A (on when V5 absent) ─┴─► VSYS ─┬─ TPS62130 (3 A) ─► VBAT_MDM 3.94 V ─► SIM7600G-H (+440 µF, 1 µF, 5V TVS)
+                                             └─ TLV62569 (2 A) ─► +3V3 ─► ESP32, CAN, MAX7317, SD, logic
+ESP32 ─ SPI ─┬─ MCP2515 #1 (CAN2) ─ SN65HVD233        ESP32 TWAI ─ SN65HVD233 (CAN1, OBD 6/14)
+             ├─ MCP2515 #2 (CAN3) ─ SN65HVD233        each Rs = (firmware control) OR (READ-ONLY switch)
+             └─ MAX7317 I/O expander (MDM_EN, CAN1_EN, MDM_DTR, EGPIO 3..8)
+ESP32 UART1 (GPIO13/4) ─ TXS0104E (3.3↔1.8 V) ─ SIM7600G-H UART + DTR
+```
+
+## Firmware compatibility (stock OVMS)
+
+Every firmware-visible connection was checked automatically against `ovms_peripherals.h` (`tools/verify_fw.py`, 40/40):
+
+| ESP32 GPIO | Function | ESP32 GPIO | Function |
+|---|---|---|---|
+| 18 / 19 / 23 | VSPI CLK / MISO / MOSI | 14 / 15 / 2 | SD CLK / CMD / D0 |
+| 5 / 34 | CAN2 (MCP2515 #1) CS / INT | 39 | SD card detect |
+| 27 / 35 | CAN3 (MCP2515 #2) CS / INT | 25 / 26 | CAN1 TWAI TX / RX |
+| 21 | MAX7317 CS (+ MISO buffer OE) | 13 / 4 | modem UART RX / TX (via TXS0104E) |
+| 36 | 12 V sense (500k/100k) | 0 (+2) | BOOT button / auto-reset (IO0 tied to IO2 as on v3.3) |
+| 1 / 3 | console TXD0 / RXD0 (CP2102N) | 12, 16, 17 | unconnected (strap / PSRAM) |
+
+MAX7317 ports: **P0** modem power-key, **P1** SW_CTL (spare), **P2** CAN1 transceiver Rs, **P3** modem DTR,
+**P4–P8** EGPIO 3–7 (expansion header J1), **P9** read-only switch sense (expansion header J1 is not fitted).
+
+## Verification
+
+| Check | Tool | Result |
+|---|---|---|
+| Stock-firmware interface (every pin in `ovms_peripherals.h`) | `tools/verify_fw.py` | 40/40 |
+| Component-level vs OVMS v3.3 mainboard + modem schematics (values and connections) | `tools/verify_v33.py` | 64/64 |
+| SIM7600G-H symbol vs Hardware Design V1.08 Table 3, and pad usage rules | `tools/verify_sim7600.py` | 135/135 pads, no rule violations |
+| SIM7600G-H footprint vs datasheet Fig 4 (overlay of all 135 pads) | `tools/gen_sim7600_fp.py`, `fp_overlay_check.py` | all pads coincide |
+| Symbol pin ↔ footprint pad numbering | `tools/audit_fp.py` | OK. This check found and fixed the S8050 TO-92/SOT-23 trap |
+| KiCad ERC / DRC / schematic parity | `kicad-cli` | 0 / 0 / 0 |
+
+Deliberate differences from v3.3 are listed in [docs/design_review.md](docs/design_review.md):
+- OBD plug instead of DB9.
+- Merged modem board.
+- New power path with battery backup.
+- Read-only gates and the fan output.
+- No SW_12V.
+- D16 (ESD on unused SD DAT1-3) removed.
+- 5 V TVS, 1 µF and USB_BOOT/VDD_1V8 test pads added on the modem per the SIM7600 datasheet.
+
+## Repository layout
+
+```
+OVMS-Lite.kicad_pro / .kicad_sch / .kicad_pcb   KiCad 10 project (root sheet + 6 sub-sheets)
+Power / MCU / CAN / Modem / Storage_USB / Connectors .kicad_sch
+OVMS_Lite.kicad_sym, OVMS_Lite.pretty/           project libraries (SIM7600G-H, MAX7317, ESP32-WROVER-E, OBD placeholder)
+sym-lib-table, fp-lib-table                      project-local library tables (${KIPRJMOD})
+freerouting.rules                                keeps In1 (GND plane) free of tracks during autorouting
+docs/
+  OVMS-Lite_schematic.pdf                        full schematic
+  images/                                        PCB renders and layer plots
+  verified_findings.md                           facts extracted and verified from OVMS source + v3.3 schematics
+  design_review.md                               requirement-by-requirement review, deviations, open items
+  original_brief.md                              the original project brief (historical)
+tools/                                           Python generators and checkers (see below)
+```
+
+## Regenerating / modifying the design
+
+The schematic is **generated**. Edit `tools/design.py` (the netlist source of truth), not the `.kicad_sch` files.
+
+```powershell
+cd tools
+python gen_sch.py                                    # design.py -> hierarchical schematic
+cd ..
+kicad-cli sch erc OVMS-Lite.kicad_sch
+kicad-cli sch export netlist --format kicadsexpr -o OVMS-Lite.net OVMS-Lite.kicad_sch
+python tools/verify_fw.py; python tools/verify_v33.py; python tools/verify_sim7600.py; python tools/audit_fp.py
+```
+
+Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\python.exe`):
+- **Rebuild from scratch:** `gen_pcb.py` builds the board and placement, then `set_rules.py`, `route.py export`, Freerouting with `-dr freerouting.rules`, `route.py import`, `stitch.py`, `fixups.py`, `island_vias.py`, `silk_tidy.py`, then `sync_paths.py`.
+- **Small edits to the routed board:** `add_parts.py`, `link_pad.py`, `tp_place.py` and `sync_paths.py`.
+
+> pcbnew's `board.Save()` also rewrites `OVMS-Lite.kicad_pro` with the loaded board's rules. Run `python tools/set_rules.py` before any DRC or export.
+
+## Before ordering
+
+1. **OBD-II connector footprint is a PLACEHOLDER.** The pinout is right, but the land pattern must be replaced with the drawing of the actual PCB-mount male J1962 connector you buy, then the bottom strip re-placed and re-routed.
+2. LCSC part numbers + BOM/CPL for PCBWay. The values and MPNs are in the schematic; LCSC numbers are not filled yet.
+3. Confirm the TPS54360 compensation (31.6k / 4.7 nF / 47 pF, ~600 kHz, 12 V → 5 V) in TI WEBENCH.
+4. Check the battery pack polarity against the JST-PH socket (pin 1 = +, marked on the silkscreen).
+5. Check the fit at the car's OBD socket: the board protrudes about 120 mm.
+
+## Using it in a car
+
+- **Smart 453 warning (from the OVMS docs):** third-party OBD devices may corrupt the HV battery contactor cycle counter, which can leave the car undriveable and may void the HV battery warranty. **Bench-test on a CAN simulator or another vehicle first, and keep the switch in READ-ONLY.** Firmware 3.3.006+ can monitor it (`xsq hvcycles`).
+- On battery backup the 12 V reading (`ADC_IN`) drops to 0 when the car's 12 V is gone. Review the firmware's 12 V alert and power-management settings.
+- Measure the sleep current on the prototype before leaving it plugged in long term.
+
+## References (not redistributed here)
+
+- OVMS v3 firmware and v3.3 hardware schematics: <https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3> (`vehicle/hardware/v3.3/`)
+- OVMS user guide (Smart ED/EQ 453 page): <https://docs.openvehicles.com/>
+- SIMCom *SIM7600G(-H)_SIM7600NA(-H) Hardware Design V1.08* (from SIMCom / your module supplier; marked confidential, so not included)
+- Espressif *ESP32-WROVER-E & ESP32-WROVER-IE Datasheet* v2.4: <https://documentation.espressif.com/esp32-wrover-e_esp32-wrover-ie_datasheet_en.pdf>

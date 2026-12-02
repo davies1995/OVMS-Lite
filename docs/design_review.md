@@ -1,0 +1,59 @@
+# OVMS-Lite rev A: design review against the brief (2026-12-02, pre-routing)
+
+Automated checks were run on the exported netlist:
+- `tools/verify_fw.py`: **40/40 PASS**. Every stock-firmware pin from `ovms_peripherals.h` (default map, HW 3.1+) is traced to the peripheral pin it must reach, including paths through series resistors and the TXS0104E level shifter.
+- `tools/audit_fp.py`: every symbol pin has a pad. The S8050 TO-92/SOT-23 trap is fixed (Q_NPN_BEC).
+- KiCad ERC: 0 violations. KiCad DRC: 0 errors; only the unrouted ratsnest remains.
+
+## Brief requirements
+
+| # | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| 1 | Runs **stock OVMS firmware** with identical firmware-visible interfaces | PASS | Checks cover SPI (18/19/23), CAN2 CS5/INT34, CAN3 CS27/INT35, MAX7317 CS21 + 74AHC1G125 MISO gate, SD 14/15/2/CD39, TWAI 25/26, modem UART 13/4 via TXS0104E, MAX7317 P0 PWRKEY, P2 CAN1 Rs, P3 DTR, P0–P3 10K pull-ups, MCP2515 RXnBF→Rs, ADC GPIO36 500K/100K (factor 195.7), IO0+IO2 tie + boot button, CP2102N auto-reset, GPIO12/16/17 free |
+| 2 | ESP32 with **PSRAM, 16 MB flash** | PASS | ESP32-WROVER-E-N16R8 (stock sdkconfig: 16MB, SPIRAM on). Land pattern from Espressif datasheet v2.4 Fig 15 |
+| 3 | Plugs **directly into OBD-II** (male) | PARTIAL | Pinout correct (16 = +12V, 4/5 = GND, 6/14 = CAN1). **Footprint is a placeholder** until the real connector's drawing is supplied |
+| 4 | Target Smart 453, usable on other cars | PASS | smarteq uses CAN1 @500k (OBD 6/14). CAN2/CAN3 can be routed to OBD 3/11 and 12/13 by solder jumpers (open). 120R terminations are on jumpers, open by default |
+| 5 | 3 CAN buses | PASS | CAN1 TWAI + SN65HVD233; CAN2/3 MCP2515 16 MHz + SN65HVD233, as v3.3. NUP2105L ESD on each bus |
+| 6 | SIM7600G-H LTE + GNSS | PASS | Verified 135-pad footprint; VBAT 3.94 V buck (3 A) + 440 µF bulk (datasheet ≥300 µF); MAIN/AUX/GNSS on U.FL; active-GNSS bias as v3.3; nano-SIM with 22R + ESD; FLIGHTMODE pulled high; BOOT_CFG0 floating |
+| 7 | Wi-Fi/BT | PASS | WROVER-E PCB antenna flush with the board end; copper keep-out on all layers; no holes or metal near it |
+| 8 | microSD | PASS | Hirose DM3AT, 10K pull-ups on all lines, ESD, card detect on GPIO39. Card inserts from the **left edge** |
+| 9 | USB-C console/programming | PASS | CP2102N (bus-powered like v3.3), CC 5.1K, USBLC6 ESD, auto-reset. On the **left edge next to the microSD** |
+| 10 | Cost-effective / PCBWay + LCSC | OPEN | 4-layer 61×120 mm, parts on both sides (double-sided assembly costs more). **LCSC numbers not yet filled** (to do from the JLCPCB/LCSC database) |
+
+## Added requirements
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Battery backup that keeps running when the car is unpowered | PASS | 1S LiPo 5000 mAh on JST-PH (S2B-PH-SM4 socket, right edge). TP4056 charges at 600 mA, only between ~3 °C and 45 °C (board NTC). P-FET load-sharing switches VSYS to the battery when 12 V/USB disappears. Both bucks run at 100 % duty on battery |
+| Female socket for the battery's PH2 plug | PASS | Board header S2B-PH-SM4-TB. **Check pack polarity** (pin 1 = + assumed) |
+| Male OBD-II at the board end | PASS (placeholder) | Bottom edge; see #3 |
+| Read-only / read-write switch | PASS | Slide switch on the left edge, **slider faces out**. Read-only forces all three transceivers' Rs high (receive only, transmitter off) through 74LVC1G32 OR gates. Fails safe to read-only (100K pull-up). Amber LED. Firmware can read it: `egpio input` port 9 |
+| ≥6 mounting holes, 2 either side of the OBD plug | PASS | 6× M3 plated (GND): H1/H2 beside the OBD plug, H3/H5 left edge, H4 top-right, H6 right edge. None near the ESP32 antenna |
+| USB-C on the side, by the microSD | PASS | Both on the left edge, adjacent |
+
+## Electrical sanity checks (beyond the brief)
+
+- **12 V input:** OBD pin 16 → PTC 1.1 A / **60 V** → SMBJ33CA (bidirectional, clamp ~53 V) → SS310 reverse diode → TPS54360 (60 V). Worst-case input ≈ 0.7 A at 12 V (modem 1 A @3.94 V + ESP + 600 mA charging) is under the PTC hold current.
+- **TPS54360 loop** (datasheet type-II equations, gm_ea 350 µS, gm_ps 12 A/V, Cout 2×47 µF): crossover ≈ 36–56 kHz (fsw 600 kHz); comp zero 1.07 kHz against load pole 1.18 kHz. Plausible, but **confirm with TI WEBENCH** before ordering.
+- **Switchover when car power drops:** VSYS is held by the P-FET body diode at VBAT − 0.6 V for roughly 0.3 ms until V5 collapses and the FET turns on. 440 µF on VBAT_MDM rides through it.
+- **USB-only bench power** also powers the modem, the same as v3.3 (USB_5V → EXT_PWR). A laptop port may not sustain LTE TX peaks, so use 12 V or the battery for modem tests.
+- **Strapping:** GPIO12 floating (3.3 V flash). GPIO0/2 pulled high through SD_DATA0 10K. GPIO15 pulled high (boot log enabled, as v3.3). GPIO5 pulled high.
+- **Always-on extras vs v3.3:** PWR LED ~0.3 mA, R/O LED ~1.3 mA while in read-only, NTC divider ~0.3 mA (V5 only), TPS54360 Iq ~150 µA. Small next to the ESP32 + modem, but measure the sleep current on the prototype.
+
+## Routing status (2026-12-02)
+
+- Freerouting 2.6.0 run with a 15 min budget: 0 unrouted, 0 violations. Then: GND stitching vias (`tools/stitch.py`, 376 vias), fixes (`fixups.py`), GND island vias (`island_vias.py`), and D16 removal (see below).
+- KiCad DRC with `--schematic-parity`: **0 errors, 0 unconnected, parity OK**. The ~280 warnings are silkscreen-only.
+- **D16 removed.** It was the SP0504 on microSD DAT1/2/3. In 1-bit SDMMC mode those lines reach only the socket and their pull-ups, never the ESP32, and no legal GND connection existed at its location. D15 still protects CLK/CMD/DAT0/CD.
+- **Fan option added:** J11 JST XH 2-pin, high-side AO3401A from +3V3, off by default. `egpio output 6 0` = on, `6 1` = off. JP8 makes it always-on.
+- **Process note:** `board.Save()` also rewrites `OVMS-Lite.kicad_pro`. Always run `tools/set_rules.py` before DRC, export or fab output. Never load a board copy under a different filename for routing: it gets default rules.
+
+## Open items before fab
+
+1. Real OBD-II male connector drawing → replace the placeholder footprint (pin positions, pegs, board-edge offset).
+2. LCSC/MPN for every line, then BOM + CPL for PCBWay.
+3. WEBENCH check of the TPS54360 compensation; confirm the TPS62130 FSW tie (works at either 1.25 or 2.5 MHz with 2.2 µH).
+4. Route, then DRC, then Gerbers.
+5. Firmware settings when the board runs on battery: the 12 V reading drops to 0 when the car's 12 V is gone, so check the `power` / 12 V alert settings.
+6. Size: 120 mm protruding from the OBD socket. Check knee clearance at the Smart 453 OBD location.
+7. Smart 453 HV contactor-counter warning: bench-test first and keep the switch in read-only.

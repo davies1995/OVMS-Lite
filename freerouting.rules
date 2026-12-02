@@ -1,0 +1,7 @@
+(rules PCB OVMS-Lite
+  (autoroute_settings
+    (layer_rule In1.Cu
+      (active off)
+    )
+  )
+)

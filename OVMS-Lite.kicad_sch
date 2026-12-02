@@ -1,0 +1,280 @@
+(kicad_sch
+	(version 20260101)
+	(generator "ovms_lite_gen")
+	(generator_version "10.0")
+	(uuid "ab01f2d9-1fb8-4f2e-9c58-1a060c70f442")
+	(paper "A4")
+	(title_block
+		(title "OVMS-Lite")
+		(rev "A")
+	)
+	(lib_symbols)
+	(sheet
+		(at 30 40)
+		(size 50 30)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b8b70acc-28fb-5dd5-9037-0e8256629c20")
+		(property "Sheetname" "Power"
+			(at 30 39.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "Power.kicad_sch"
+			(at 30 70.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "OVMS-Lite"
+				(path "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 100 40)
+		(size 50 30)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "a142304d-092c-5b07-aefb-22d891268510")
+		(property "Sheetname" "MCU"
+			(at 100 39.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "MCU.kicad_sch"
+			(at 100 70.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "OVMS-Lite"
+				(path "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 170 40)
+		(size 50 30)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "27c5c387-8d69-5113-8024-cd64049657ab")
+		(property "Sheetname" "CAN"
+			(at 170 39.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "CAN.kicad_sch"
+			(at 170 70.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "OVMS-Lite"
+				(path "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 30 90)
+		(size 50 30)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "0f30c20e-f526-5a32-a3be-e0c213edab40")
+		(property "Sheetname" "Modem"
+			(at 30 89.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "Modem.kicad_sch"
+			(at 30 120.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "OVMS-Lite"
+				(path "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 100 90)
+		(size 50 30)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "5bb8fdf5-a611-5b82-9685-ada26027ca72")
+		(property "Sheetname" "Storage_USB"
+			(at 100 89.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "Storage_USB.kicad_sch"
+			(at 100 120.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "OVMS-Lite"
+				(path "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 170 90)
+		(size 50 30)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "72a1ab68-c682-5502-8844-ac05eaeb0453")
+		(property "Sheetname" "Connectors"
+			(at 170 89.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "Connectors.kicad_sch"
+			(at 170 120.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "OVMS-Lite"
+				(path "/ab01f2d9-1fb8-4f2e-9c58-1a060c70f442"
+					(page "7")
+				)
+			)
+		)
+	)
+	(text "OVMS-Lite: OVMS v3.3-compatible OBD-II module (stock firmware). 12V OBD -> 5V buck; 1S LiPo backup via load-sharing; modem 3.94V buck; 3.3V buck. Hardware read-only switch forces all CAN transceivers to listen-only."
+		(exclude_from_sim no)
+		(at 30 150 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c2968a15-3118-4a53-828d-ed335eb00193")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

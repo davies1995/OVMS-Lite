@@ -1,0 +1,113 @@
+"""Add footprints that exist in the netlist but not on the routed board, placing each in the nearest free spot
+(courtyard clear of all parts on that side, inside board) around a target pad. Also sync values/fields + paths."""
+from pcb_common import *
+import math
+OX, OY, W, LEN = 100.0, 50.0, 61.0, 120.0
+PCB = os.path.join(PROJ, 'OVMS-Lite.kicad_pcb')
+# ref: (anchor ref, anchor pad, preferred sides)
+TARGET = {'C64': ('U16', '62', 'BF'), 'D19': ('U16', '38', 'BF'), 'TP1': ('U16', '85', 'FB'), 'TP2': ('U16', '15', 'BF')}
+
+comps, pads = read_netlist()
+board = pcbnew.LoadBoard(PCB)
+fps = {f.GetReference(): f for f in board.GetFootprints()}
+netobj = {}
+
+
+def getnet(name):
+    n = board.FindNet(name)
+    if n is None:
+        n = pcbnew.NETINFO_ITEM(board, name); board.Add(n)
+    return n
+
+
+def crt(fp, inflate=0.25):
+    layer = pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd
+    poly = fp.GetCourtyard(layer)
+    bb = poly.BBox() if poly.OutlineCount() else fp.GetBoundingBox(False)
+    return (pcbnew.ToMM(bb.GetX()) - inflate, pcbnew.ToMM(bb.GetY()) - inflate, pcbnew.ToMM(bb.GetRight()) + inflate, pcbnew.ToMM(bb.GetBottom()) + inflate)
+
+
+def is_tht(fp):
+    return any(p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH) for p in fp.Pads())
+
+
+def occupied(side):
+    out = []
+    for f in board.GetFootprints():
+        if is_tht(f) or (f.IsFlipped() == (side == 'B')):
+            out.append(crt(f, 0.0))
+    return out
+
+
+def ov(a, b):
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+TRACKS = list(board.Tracks())
+
+
+def copper_clash(fp, clr=0.25):
+    """any existing track/via of another net within clr of one of fp's pads (on the pad's copper layers)"""
+    for p in fp.Pads():
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            if not p.IsOnLayer(layer):
+                continue
+            ps = p.GetEffectiveShape(layer)
+            for t in TRACKS:
+                if t.GetNetname() == pads.get((fp.GetReference(), p.GetNumber())):
+                    continue
+                if t.Type() != pcbnew.PCB_VIA_T and t.GetLayer() != layer:
+                    continue
+                if ps.Collide(t.GetEffectiveShape(layer), mm(clr)):
+                    return True
+    return False
+
+
+for c in comps:
+    ref = c['ref']
+    if ref in fps:
+        f = fps[ref]
+        if f.GetValue() != c['value']:
+            print('value %s: %s -> %s' % (ref, f.GetValue(), c['value'])); f.SetValue(c['value'])
+        continue
+    if not c['fp']:
+        continue
+    lib, name = c['fp'].split(':')
+    fp = pcbnew.FootprintLoad(libpath(lib), name)
+    fp.SetFPID(pcbnew.LIB_ID(lib, name)); fp.SetReference(ref); fp.SetValue(c['value'])
+    fp.SetPath(pcbnew.KIID_PATH(c['sheet_tstamps'] + c['tstamp']))
+    for p in fp.Pads():
+        n = pads.get((ref, p.GetNumber()))
+        if n:
+            p.SetNet(getnet(n))
+    board.Add(fp)
+    aref, apad, sides = TARGET[ref]
+    ap = [p for p in fps[aref].Pads() if p.GetNumber() == apad][0].GetPosition()
+    tx, ty = pcbnew.ToMM(ap.x), pcbnew.ToMM(ap.y)
+    done = False
+    for rad in [i * 0.25 for i in range(0, 80)]:
+        n = max(1, int(2 * math.pi * rad / 0.3))
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            x, y = tx + rad * math.cos(a), ty + rad * math.sin(a)
+            for side in sides:
+                for rot in (0, 90):
+                    if fp.IsFlipped() != (side == 'B'):
+                        fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+                    fp.SetOrientationDegrees(rot); fp.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+                    r = crt(fp, 0.25)
+                    if r[0] < OX + 0.5 or r[1] < OY + 0.5 or r[2] > OX + W - 0.5 or r[3] > OY + LEN - 0.5:
+                        continue
+                    if any(ov(r, o) for o in occupied(side) if o != crt(fp, 0.0)):
+                        continue
+                    if copper_clash(fp):
+                        continue
+                    done = True
+                    print('placed %s on %s at (%.2f, %.2f) rot %d, %.1f mm from %s.%s' % (ref, side, x - OX, y - OY, rot, rad, aref, apad))
+                    break
+                if done: break
+            if done: break
+        if done: break
+    if not done:
+        print('COULD NOT PLACE', ref)
+board.Save(PCB)

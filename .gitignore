@@ -1,0 +1,32 @@
+# KiCad local/user state
+*.kicad_prl
+*.lck
+~*.lck
+.history/
+*-backups/
+fp-info-cache
+*.bak
+_autosave-*
+
+# working copies / backups made during routing
+OVMS-Lite.pre-*.kicad_pcb
+OVMS-Lite.routed-*.kicad_pcb
+OVMS-Lite.unrouted.kicad_pcb
+
+# autorouter + check scratch files (regenerate with tools/route.py, kicad-cli)
+*.dsn
+*.ses
+freerouting*.log
+drc*.json
+erc*.json
+OVMS-Lite.net
+
+# intermediate renders at the project root (final images live in docs/images)
+/placement_*.png
+/placement_*.svg
+/routed_*.png
+/routed_*.svg
+
+# python
+__pycache__/
+*.pyc
