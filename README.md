@@ -58,6 +58,39 @@ vehicle OVMS supports.
   - A shunt on JP8 makes it always-on.
 - **6 × M3 mounting holes** (plated, GND), two either side of the OBD plug.
 
+## OBD-II plug pinout (J9)
+
+J9 is a male J1962 plug: the module plugs straight into the car's OBD socket. Standard SAE J1962 pin functions are listed alongside what OVMS-Lite connects to each pin.
+
+| OBD pin | J1962 standard use | OVMS-Lite connection | Default |
+|---|---|---|---|
+| 1 | Manufacturer discretionary | not connected | — |
+| 2 | SAE J1850 bus + | not connected | — |
+| 3 | Manufacturer discretionary (some cars: 2nd CAN high) | CAN2_H, via **JP4** | open |
+| 4 | Chassis ground | **GND** | always |
+| 5 | Signal ground | **GND** | always |
+| 6 | CAN high (ISO 15765-4) | **CAN1_H** (ESP32 TWAI + SN65HVD233). On the Smart 453 this is the main diagnostic bus at 500 kbit/s. | always |
+| 7 | K-line (ISO 9141 / 14230) | not connected (OVMS v3 has no K-line) | — |
+| 8 | Manufacturer discretionary | not connected | — |
+| 9 | Manufacturer discretionary | not connected | — |
+| 10 | SAE J1850 bus − | not connected | — |
+| 11 | Manufacturer discretionary (some cars: 2nd CAN low) | CAN2_L, via **JP5** | open |
+| 12 | Manufacturer discretionary (some cars: 3rd CAN high) | CAN3_H, via **JP6** | open |
+| 13 | Manufacturer discretionary (some cars: 3rd CAN low) | CAN3_L, via **JP7** | open |
+| 14 | CAN low (ISO 15765-4) | **CAN1_L** | always |
+| 15 | L-line (ISO 9141 / 14230) | not connected | — |
+| 16 | Battery + (unswitched 12 V) | **Power input:** PTC fuse → TVS → reverse diode → 12 V→5 V converter. Also the car-battery voltage that OVMS reads and reports (ADC), and the cut-off sense. | always |
+
+**Physical layout on the board:**
+- The silkscreen marks pins **1, 8, 9 and 16** at the ends of the two rows of tails.
+- **Pins 1–8** are the row nearer the plug housing, and **pins 9–16** are the row further from it. Pin *n* sits directly behind pin *n*+8.
+- Seen from the top of the board with the plug pointing off the board edge, **pins 1 and 9 are at the left** and **8 and 16 at the right**.
+- That's the same as viewing the plug's rear face with the latch up, where the moulded numbers read 16 … 9 from left to right.
+
+**Check before soldering:** with a meter, confirm that the right-hand tail of the outer row is pin 16 (+12 V), and that pins 4/5 are ground on your connector.
+
+To use a car's second or third CAN bus, find which OBD pins it uses, fit shunts on the matching jumpers (JP4/JP5 for CAN2, JP6/JP7 for CAN3), then enable that bus in the OVMS vehicle settings. The stock firmware addresses them as `can2` and `can3`.
+
 ## Block diagram
 
 ```

@@ -11,7 +11,7 @@ Automated checks were run on the exported netlist:
 |---|---|---|---|
 | 1 | Runs **stock OVMS firmware** with identical firmware-visible interfaces | PASS | Checks cover SPI (18/19/23), CAN2 CS5/INT34, CAN3 CS27/INT35, MAX7317 CS21 + 74AHC1G125 MISO gate, SD 14/15/2/CD39, TWAI 25/26, modem UART 13/4 via TXS0104E, MAX7317 P0 PWRKEY, P2 CAN1 Rs, P3 DTR, P0–P3 10K pull-ups, MCP2515 RXnBF→Rs, ADC GPIO36 500K/100K (factor 195.7), IO0+IO2 tie + boot button, CP2102N auto-reset, GPIO12/16/17 free |
 | 2 | ESP32 with **PSRAM, 16 MB flash** | PASS | ESP32-WROVER-E-N16R8 (stock sdkconfig: 16MB, SPIRAM on). Land pattern from Espressif datasheet v2.4 Fig 15 |
-| 3 | Plugs **directly into OBD-II** (male) | PARTIAL | Pinout correct (16 = +12V, 4/5 = GND, 6/14 = CAN1). **Footprint is a placeholder** until the real connector's drawing is supplied |
+| 3 | Plugs **directly into OBD-II** (male) | PASS | Jiatel CR-PG001 right-angle plug, footprint from its drawing rev C. Pinout 16 = +12 V, 4/5 = GND, 6/14 = CAN1, 3/11 and 12/13 optional CAN2/CAN3 (see the README pinout table). Meter-check pin 16 on the part before soldering. |
 | 4 | Target Smart 453, usable on other cars | PASS | smarteq uses CAN1 @500k (OBD 6/14). CAN2/CAN3 can be routed to OBD 3/11 and 12/13 by 2.54 mm jumper headers (open). 120R terminations on jumper headers, open by default (v3.3: R35–R37 on headers J4–J6) |
 | 5 | 3 CAN buses | PASS | CAN1 TWAI + SN65HVD233; CAN2/3 MCP2515 16 MHz + SN65HVD233, as v3.3. NUP2105L ESD on each bus |
 | 6 | SIM7600G-H LTE + GNSS | PASS | Verified 135-pad footprint; VBAT 3.94 V buck (3 A, 1.0 µH, 2.5 MHz) + ~324 µF effective bulk (datasheet ≥300 µF; LC corner 8.8 kHz, TI-stable); MAIN/AUX/GNSS on U.FL; active-GNSS bias as v3.3; nano-SIM with 22R + ESD; FLIGHTMODE pulled high; BOOT_CFG0 floating |
@@ -33,7 +33,7 @@ Automated checks were run on the exported netlist:
 
 ## Electrical sanity checks (beyond the brief)
 
-- **12 V input:** OBD pin 16 → PTC 1.1 A / **60 V** → SMBJ33CA (bidirectional, clamp ~53 V) → SS310 reverse diode → TPS54360 (60 V). Worst-case input ≈ 0.7 A at 12 V (modem 1 A @3.94 V + ESP + 600 mA charging) is under the PTC hold current.
+- **12 V input:** OBD pin 16 → PTC 1.1 A / **48 V** (see 'Input fuse rating' below) → SMBJ33CA (bidirectional, clamp ~53 V) → SS310 reverse diode → TPS54360 (60 V). Worst-case input ≈ 0.7 A at 12 V (modem 1 A @3.94 V + ESP + 600 mA charging) is under the PTC hold current.
 - **TPS54360 loop: confirmed and corrected (2026-12-03).** TI's datasheet example (SLVSBB4G §8.2, Fig 34) is this exact stage: 8.5–60 V → 5 V / 3.5 A at 600 kHz, RT 162 k, 2 × 47 µF, FB 53.6 k / 10.2 k, B560C-class diode, 2 × 2.2 µF / 100 V input.
   - Rev A had compensation 31.6 k / 4.7 nF / 47 pF, L 6.8 µH and UVLO 100 k / 17.4 k.
   - The loop model (`tools/tps54360_loop.py`: gm_ea 350 µS, gm_ps 12 A/V, sampling double pole with Q swept 0.5–2) showed crossover up to 73 kHz and a worst-case phase margin of 34° (40 µF derated, light load). The inductor was also below TI's 7.3 µH minimum at 60 V in.
