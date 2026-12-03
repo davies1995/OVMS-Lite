@@ -57,7 +57,7 @@ lines = OrderedDict()
 for fp in fitted:
     ref = fp.GetReference(); c = src[ref]; f = c['fields']
     fpname = c['fp'].split(':')[1]
-    tht = any(p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for p in fp.Pads())
+    tht = bool(fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE)
     key = (c['value'], fpname, f.get('MPN', ''), f.get('LCSC', ''))
     if key not in lines:
         lines[key] = dict(refs=[], value=c['value'], package=pkg(fpname), type='THT' if tht else 'SMD',

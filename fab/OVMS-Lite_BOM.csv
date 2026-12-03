@@ -34,7 +34,7 @@ Item,Qty,Designator,Value / Description,Package,Type,Side,Manufacturer,Mfr Part 
 33,1,J4,U.FL AUX,U.FL_Hirose_U.FL-R-SMT-1_Vertical,SMD,Top,Hirose,U.FL-R-SMT-1(80),C88374,
 34,1,J5,U.FL GNSS,U.FL_Hirose_U.FL-R-SMT-1_Vertical,SMD,Top,Hirose,U.FL-R-SMT-1(80),C88374,
 35,1,J7,microSD,microSD_HC_Hirose_DM3AT-SF-PEJM5,SMD,Top,Hirose,DM3AT-SF-PEJM5,C114218,
-36,1,J8,USB-C,USB_C_Receptacle_HRO_TYPE-C-31-M-12,THT,Top,Korean Hroparts,TYPE-C-31-M-12,C165948,
+36,1,J8,USB-C,USB_C_Receptacle_HRO_TYPE-C-31-M-12,SMD,Top,Korean Hroparts,TYPE-C-31-M-12,C165948,
 37,1,J9,OBD2 MALE (J1962),OBD2_Male_J1962_RA_Jiatel_CR-PG001,THT,Top,Jiatel,CR-PG001,,"THT, not on LCSC: PCBWay to source from Jiatel or consign. Meter-check pin 16 = outer row, +x end."
 38,1,J10,BATTERY 1S (JST-PH),JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,SMD,Top,JST,S2B-PH-SM4-TB(LF)(SN),C295747,pin 1 = +
 39,1,J11,FAN 3.7V (JST XH),JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,THT,Top,JST,B2B-XH-A(LF)(SN),C158012,THT
@@ -82,11 +82,11 @@ Item,Qty,Designator,Value / Description,Package,Type,Side,Manufacturer,Mfr Part 
 81,1,SW3,EG1215AA R/O-R/W,SW_SPDT_PCM12,SMD,Top,C&K,PCM12SMTR,C221841,"LCSC stock is the C&K PCM12SMTR; E-Switch EG1215AA is the drop-in alternate (same land, same direction)"
 82,1,SW4,MODEM PWR,SW_Push_1P1T_NO_CK_KMR2,SMD,Top,C&K,KMR221GLFS,C72443,
 83,1,TH1,10K B3950,0603,SMD,Bottom,Sunlord,SDNT1608X103F3950FTF,C279936,NTC 10k 1 % B3950
-84,1,U1,TPS54360DDA,TI_SO-PowerPAD-8_ThermalVias,THT,Top,Texas Instruments,TPS54360DDAR,C44377,
+84,1,U1,TPS54360DDA,TI_SO-PowerPAD-8_ThermalVias,SMD,Top,Texas Instruments,TPS54360DDAR,C44377,
 85,1,U2,TP4056,SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm,SMD,Top,TOPPOWER,TP4056-42-ESOP8,C16581,
-86,1,U3,TPS62130RGT,VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias,THT,Top,Texas Instruments,TPS62130RGTR,C43590,
+86,1,U3,TPS62130RGT,VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias,SMD,Top,Texas Instruments,TPS62130RGTR,C43590,
 87,1,U4,TLV62569DBV,SOT-23-5,SMD,Top,Texas Instruments,TLV62569DBVR,C141836,
-88,1,U5,ESP32-WROVER-E-N16R8,ESP32-WROVER-E,THT,Top,Espressif,ESP32-WROVER-E-N16R8,C529589,must be N16R8 (16 MB flash / 8 MB PSRAM) for stock OVMS firmware
+88,1,U5,ESP32-WROVER-E-N16R8,ESP32-WROVER-E,SMD,Top,Espressif,ESP32-WROVER-E-N16R8,C529589,must be N16R8 (16 MB flash / 8 MB PSRAM) for stock OVMS firmware
 89,1,U6,MAX7317AEE,QSOP-16_3.9x4.9mm_P0.635mm,SMD,Top,Analog Devices (Maxim),MAX7317AEE+T,,not stocked by LCSC: PCBWay to source (DigiKey/Mouser). Required by stock firmware.
 90,1,U7,74AHC1G125,SOT-23-5,SMD,Top,Texas Instruments,SN74AHC1G125DBVR,C7468,
 91,3,"U8,U9,U10",74LVC1G32,SOT-23-5,SMD,Bottom/Top,Texas Instruments,SN74LVC1G32DBVR,C10096,
