@@ -135,6 +135,16 @@ check('GPIO16/17 (WROVER PSRAM) unconnected', all((netof('U5', p) or 'unconnecte
 b = netof('U16', '85')
 check('Modem BOOT_CFG0/USB_BOOT (85): no pull-up - only test pads on its net',
       b is None or b.startswith('unconnected') or all(r == 'U16' or r.startswith('TP') for r, _ in net_nodes[b]), b)
+# car-battery cut-off: must not disturb the firmware 12 V reading, must only act on the buck enable
+check('Cut-off sense taps OBD_12V_F (same node as firmware ADC divider R1)',
+      netof('R101', '1') == netof('R1', '1') and netof('R1', '1').endswith('OBD_12V_F'), netof('R1', '1'))
+check('Cut-off comparator: IN- = car divider, IN+ = set point (TP3), OUT -> Q7 gate via R103',
+      netof('U20', '4') == netof('R102', '1') and netof('U20', '3') == netof('TP3', '1') and
+      netof('U20', '1') == netof('R103', '1') and netof('R103', '2') == netof('Q7', '1'))
+check('Cut-off Q7 drain = TPS54360 EN, source = GND, gate pull-down + JP10 disable',
+      netof('Q7', '3') == netof('U1', '3') and netof('Q7', '2') == 'GND' and
+      netof('R104', '1') == netof('Q7', '1') and netof('R104', '2') == 'GND' and
+      {netof('JP10', '1'), netof('JP10', '2')} == {netof('Q7', '1'), 'GND'})
 
 bad = [r for r in results if not r[0]]
 for ok, d, det in results:

@@ -112,8 +112,11 @@ R('R13', '100K', 'V5', 'GND', LCSC='C25803')
 C('C13', '22uF', 'VSYS', 'GND', C0805, LCSC='C45783')
 # ---- modem supply: TPS62130 3 A buck, 3.94 V; 100 % duty on battery -> VBAT_MDM follows cell
 part('U3', 'Regulator_Switching:TPS62130', 'TPS62130RGT', 'Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias',
-     {1: 'MDM_SW', 4: None, 5: 'MDM_FB', 6: 'GND', 7: 'VSYS', 8: 'GND', 9: 'MDM_SS', 10: 'VSYS', 13: 'VSYS', 14: 'VBAT_MDM', 17: 'GND'}, LCSC='C83224')
-L('L2', '2.2uH 4A', 'MDM_SW', 'VBAT_MDM', 'Inductor_SMD:L_Coilcraft_XAL4020-XXX', LCSC='C408412')
+     {1: 'MDM_SW', 4: None, 5: 'MDM_FB', 6: 'GND', 7: 'GND', 8: 'GND', 9: 'MDM_SS', 10: 'VSYS', 13: 'VSYS', 14: 'VBAT_MDM', 17: 'GND'})
+# TPS62130 output filter (datasheet SLVSAG7 Table 9-2 + TI app note SLVA463 Table 1): the LC corner must stay above
+# ~7 kHz. Modem bulk (SIMCom: >= 300 uF) + 2x22 uF ceramic = ~324 uF effective -> 1.0 uH gives 8.8 kHz (stable without
+# Cff; 2.2 uH would give ~5 kHz = TI 'unstable' region). 1 uH requires FSW = Low (2.5 MHz) -> pin 7 to GND.
+L('L2', '1.0uH Isat>=4A', 'MDM_SW', 'VBAT_MDM', 'Inductor_SMD:L_Coilcraft_XAL4020-XXX', MPN='Coilcraft XAL4020-102ME (or equiv 1.0uH, Isat >= 4 A)')
 R('R14', '200K', 'VBAT_MDM', 'MDM_FB', LCSC='C25811')
 R('R15', '51K', 'MDM_FB', 'GND', LCSC='C23196')
 C('C14', '3.3nF', 'MDM_SS', 'GND', LCSC='C1613')
@@ -141,6 +144,33 @@ R('R94', '100R', 'EGPIO_5', 'FAN_G')
 DS('D18', 'B5819W', 'GND', 'FAN_PWR', 'Diode_SMD:D_SOD-123')     # flyback across the fan
 C('C63', '10uF', 'FAN_PWR', 'GND', C0805)
 part('JP8', 'Jumper:SolderJumper_2_Open', 'FAN ALWAYS ON', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: '+3V3', 2: 'FAN_PWR'})
+# ---- adjustable car-battery cut-off ("switch to Li-ion below X V"). The comparator watches the car battery
+# (OBD_12V_F, same tap as the firmware ADC) and, below the set point, turns Q7 on which pulls BUCK_EN low: the
+# TPS54360 stops, V5 collapses and Q1 load-shares the whole board onto the Li-ion. The firmware keeps reading
+# the car battery (ADC_IN is upstream). Car drain while cut off ~55 uA. Set point by multi-turn trimmer RV1:
+#   cut-off (falling)  = 10.0 x V(TP3 'CUT SET', measured while running from the car)
+#   reconnect (rising) = cut-off + ~0.55 V hysteresis.  RV1 range: TP3 ~0.98..1.38 V -> ~9.8..13.8 V.
+# Q7 gate has a pull-down so an unpowered comparator never blocks start-up. JP10 closed = cut-off disabled.
+part('U19', 'Reference_Voltage:REF3025', 'REF3025 2.5V', SOT23, {1: '+3V3', 2: 'CUT_REF', 3: 'GND'}, MPN='TI REF3025AIDBZR')
+C('C66', '100nF', '+3V3', 'GND')
+C('C67', '100nF', 'CUT_REF', 'GND')
+R('R97', '27.4K', 'CUT_REF', 'CUT_PH')
+part('RV1', 'Device:R_Potentiometer_Trim', '10K 11-turn CUT-OFF ADJ', 'Potentiometer_SMD:Potentiometer_Bourns_3224W_Vertical',
+     {1: 'CUT_PH', 2: 'CUT_WIPER', 3: 'CUT_PL'}, MPN='Bourns 3224W-1-103E')
+R('R98', '24.9K', 'CUT_PL', 'GND')
+R('R99', '3.3K', 'CUT_WIPER', 'CUT_SET')   # + ~15 k trimmer Thevenin -> ~0.6 V hysteresis
+R('R100', '1M', 'CUT_SET', 'CUT_OUT')            # hysteresis
+R('R101', '1M', 'OBD_12V_F', 'CUT_SENSE')        # car-battery divider, ratio 10.01
+R('R102', '111K', 'CUT_SENSE', 'GND')
+C('C68', '100nF', 'CUT_SENSE', 'GND')
+part('U20', 'Comparator:TLV7031DBV', 'TLV7031DBV', SOT235,
+     {1: 'CUT_OUT', 2: 'GND', 3: 'CUT_SET', 4: 'CUT_SENSE', 5: '+3V3'}, MPN='TI TLV7031DBVR')
+C('C69', '100nF', '+3V3', 'GND')
+R('R103', '1K', 'CUT_OUT', 'CUT_G')
+R('R104', '100K', 'CUT_G', 'GND')
+part('Q7', 'Transistor_FET:2N7002', '2N7002', SOT23, {1: 'CUT_G', 2: 'GND', 3: 'BUCK_EN'}, LCSC='C8545')
+part('JP10', 'Jumper:SolderJumper_2_Open', 'CUT-OFF DISABLE', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: 'CUT_G', 2: 'GND'})
+part('TP3', 'Connector:TestPoint', 'CUT SET x10', 'TestPoint:TestPoint_Pad_D1.0mm', {1: 'CUT_SET'})
 for i, n in enumerate(['GND', 'OBD_12V', 'OBD_12V_F', 'VIN_PROT', 'V5', 'VSYS', 'VBAT_MDM', '+3V3']):
     FLAG('#FLG%02d' % (i + 1), n)
 
@@ -239,8 +269,9 @@ part('U16', 'OVMS_Lite:SIM7600G-H', 'SIM7600G-H', 'OVMS_Lite:SIM7600G-H', {
     51: 'NETLIGHT', 54: 'FLIGHTMODE', 59: 'AUX_ANT', 62: 'VBAT_MDM', 63: 'VBAT_MDM', 68: 'MDM_RXD_1V8',
     71: 'MDM_TXD_1V8', 72: 'MDM_DTR_1V8', 79: 'GNSS_ANT', 82: 'MAIN_ANT', 85: 'MDM_USB_BOOT'}, LCSC='',
     Note='BOOT_CFG0 (85) must stay unconnected')
-CP('C42', '220uF/6.3V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', LCSC='C16133')
-CP('C43', '220uF/6.3V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', LCSC='C16133')
+# 2x150 uF tantalum = 300 uF (SIMCom sec 3.1.1 >= 300 uF) while keeping the TPS62130 LC corner in TI's stable region
+CP('C42', '150uF/6.3V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', MPN='150uF 6.3V tantalum 7343 (low ESR)')
+CP('C43', '150uF/6.3V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', MPN='150uF 6.3V tantalum 7343 (low ESR)')
 C('C44', '100nF', 'VBAT_MDM', 'GND', LCSC='C14663')
 C('C45', '33pF', 'VBAT_MDM', 'GND', LCSC='C1663')
 C('C46', '10pF', 'VBAT_MDM', 'GND', LCSC='C1634')
@@ -333,8 +364,15 @@ FLAG('#FLG12', 'CP_VDD')
 # =====================================================================================
 sheet('Connectors')
 # OBD-II male (SAE J1962): 16 = +12V permanent, 4 = chassis GND, 5 = signal GND, 6/14 = CAN1 (ISO 15765)
-part('J9', 'Connector_Generic:Conn_01x16', 'OBD2 MALE (J1962)', 'OVMS_Lite:OBD2_Male_J1962_PLACEHOLDER', {
-    3: 'OBD_P3', 4: 'GND', 5: 'GND', 6: 'CAN1_H', 11: 'OBD_P11', 12: 'OBD_P12', 13: 'OBD_P13', 14: 'CAN1_L', 16: 'OBD_12V'})
+part('J9', 'Connector_Generic:Conn_01x16', 'OBD2 MALE (J1962)', 'OVMS_Lite:OBD2_Male_J1962_RA_Jiatel_CR-PG001', {
+    3: 'OBD_P3', 4: 'GND', 5: 'GND', 6: 'CAN1_H', 11: 'OBD_P11', 12: 'OBD_P12', 13: 'OBD_P13', 14: 'CAN1_L', 16: 'OBD_12V'},
+    MPN='Jiatel CR-PG001 (OBD-II male 90deg PCB, J1962)')
+# Optional Li-Po voltage sense for future firmware/scripts (NOT used by stock OVMS): VBAT/2 -> GPIO32 (EXP_1, ADC1_CH4).
+# Unpopulated by default and isolated by open JP9, so stock behaviour is identical to OVMS v3.3.
+R('R95', '100K', 'VBAT', 'BAT_SENSE', DNP='yes')
+R('R96', '100K', 'BAT_SENSE', 'GND', DNP='yes')
+C('C65', '100nF', 'BAT_SENSE', 'GND', DNP='yes')
+part('JP9', 'Jumper:SolderJumper_2_Open', 'BAT SENSE->IO32', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: 'BAT_SENSE', 2: 'EXP_1'})
 # optional routing of CAN2 / CAN3 to spare OBD pins (all open by default)
 for jp, a, b in [('JP4', 'CAN2_H', 'OBD_P3'), ('JP5', 'CAN2_L', 'OBD_P11'), ('JP6', 'CAN3_H', 'OBD_P12'), ('JP7', 'CAN3_L', 'OBD_P13')]:
     part(jp, 'Jumper:SolderJumper_2_Open', jp + ' ' + a, 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: a, 2: b})

@@ -14,7 +14,7 @@ Automated checks were run on the exported netlist:
 | 3 | Plugs **directly into OBD-II** (male) | PARTIAL | Pinout correct (16 = +12V, 4/5 = GND, 6/14 = CAN1). **Footprint is a placeholder** until the real connector's drawing is supplied |
 | 4 | Target Smart 453, usable on other cars | PASS | smarteq uses CAN1 @500k (OBD 6/14). CAN2/CAN3 can be routed to OBD 3/11 and 12/13 by solder jumpers (open). 120R terminations are on jumpers, open by default |
 | 5 | 3 CAN buses | PASS | CAN1 TWAI + SN65HVD233; CAN2/3 MCP2515 16 MHz + SN65HVD233, as v3.3. NUP2105L ESD on each bus |
-| 6 | SIM7600G-H LTE + GNSS | PASS | Verified 135-pad footprint; VBAT 3.94 V buck (3 A) + 440 µF bulk (datasheet ≥300 µF); MAIN/AUX/GNSS on U.FL; active-GNSS bias as v3.3; nano-SIM with 22R + ESD; FLIGHTMODE pulled high; BOOT_CFG0 floating |
+| 6 | SIM7600G-H LTE + GNSS | PASS | Verified 135-pad footprint; VBAT 3.94 V buck (3 A, 1.0 µH, 2.5 MHz) + ~324 µF effective bulk (datasheet ≥300 µF; LC corner 8.8 kHz, TI-stable); MAIN/AUX/GNSS on U.FL; active-GNSS bias as v3.3; nano-SIM with 22R + ESD; FLIGHTMODE pulled high; BOOT_CFG0 floating |
 | 7 | Wi-Fi/BT | PASS | WROVER-E PCB antenna flush with the board end; copper keep-out on all layers; no holes or metal near it |
 | 8 | microSD | PASS | Hirose DM3AT, 10K pull-ups on all lines, ESD, card detect on GPIO39. Card inserts from the **left edge** |
 | 9 | USB-C console/programming | PASS | CP2102N (bus-powered like v3.3), CC 5.1K, USBLC6 ESD, auto-reset. On the **left edge next to the microSD** |
@@ -40,7 +40,7 @@ Automated checks were run on the exported netlist:
   - Changed to TI's values: **L1 8.2 µH (Isat ≥ 5.5 A), R8 13.0 k, C6 6.8 nF, C7 39 pF, R3/R4 523 k / 84.5 k**.
   - Result: crossover 14–35 kHz, **phase margin ≥ 69°** in every case, UVLO start 8.0 V / stop 6.25 V, and EN divider standby current about 20 µA (was about 100 µA).
   - WEBENCH itself needs a TI login and wasn't run; TI's published reference design plus the loop model stand in for it.
-- **Switchover when car power drops:** VSYS is held by the P-FET body diode at VBAT − 0.6 V for roughly 0.3 ms until V5 collapses and the FET turns on. 440 µF on VBAT_MDM rides through it.
+- **Switchover when car power drops:** VSYS is held by the P-FET body diode at VBAT − 0.6 V for roughly 0.3 ms until V5 collapses and the FET turns on. ~324 µF on VBAT_MDM rides through it.
 - **USB-only bench power** also powers the modem, the same as v3.3 (USB_5V → EXT_PWR). A laptop port may not sustain LTE TX peaks, so use 12 V or the battery for modem tests.
 - **Strapping:** GPIO12 floating (3.3 V flash). GPIO0/2 pulled high through SD_DATA0 10K. GPIO15 pulled high (boot log enabled, as v3.3). GPIO5 pulled high.
 - **Always-on extras vs v3.3:** PWR LED ~0.3 mA, R/O LED ~1.3 mA while in read-only, NTC divider ~0.3 mA (V5 only), TPS54360 Iq ~150 µA. Small next to the ESP32 + modem, but measure the sleep current on the prototype.
@@ -57,7 +57,7 @@ Automated checks were run on the exported netlist:
 
 1. Real OBD-II male connector drawing → replace the placeholder footprint (pin positions, pegs, board-edge offset).
 2. LCSC/MPN for every line, then BOM + CPL for PCBWay.
-3. ~~TPS54360 compensation~~: done, see above. Still worth confirming the TPS62130 FSW tie (it works at either 1.25 or 2.5 MHz with 2.2 µH).
+3. ~~TPS54360 compensation~~: done, see above. TPS62130 output filter re-done (1.0 µH, FSW = GND / 2.5 MHz, 2×150 µF tant + 2×22 µF): see README 'Before ordering' item 7.
 3a. **Slide switch SW3: resolved (2026-12-03).** The legends match the datasheet direction (slider at pin 1 / +3V3 = R/O; at pin 3 / GND = R/W).
    - The C&K PCM12SMTR is obsolete / last-time-buy (DigiKey LTB 2026-05-08). The primary part is now the **E-Switch EG1215AA** (in production); the PCM12SMTR is the alternate.
    - EG1215 datasheet layout: signal pads 0.70×1.50 at −2.25 / +0.75 / +2.25, y −1.75; locating holes Ø0.90 at ±1.50; mounting pads 1.00×0.80 at ±3.65, ±1.05. KiCad `SW_SPDT_PCM12` matches within 0.05 mm, so there is no footprint change.
@@ -68,3 +68,18 @@ Automated checks were run on the exported netlist:
 5. Firmware settings when the board runs on battery: the 12 V reading drops to 0 when the car's 12 V is gone, so check the `power` / 12 V alert settings.
 6. Size: 120 mm protruding from the OBD socket. Check knee clearance at the Smart 453 OBD location.
 7. Smart 453 HV contactor-counter warning: bench-test first and keep the switch in read-only.
+
+
+## Car-battery cut-off (added 2026-12-03)
+
+- **Sense:** 1 M / 111 k from OBD_12V_F (ratio 10.01), 100 nF filter. Upstream of SS310 and of the firmware ADC divider, so the reading OVMS reports is unaffected.
+- **Set point:** REF3025 (2.5 V, ±0.2 %) → 27.4 k + 10 k 11-turn trimmer (RV1) + 24.9 k → 3.3 k → comparator IN+ (TP3). 1 M hysteresis from the push-pull output.
+- **Comparator:** TLV7031 (315 nA, push-pull, from +3V3). Its output goes through 1 k to a 2N7002 (100 k gate pull-down), which pulls BUCK_EN low.
+- **Behaviour:**
+  - Cut-off = 10.0 × V(TP3), measured while on car power.
+  - Reconnect is about 0.6 V higher.
+  - Range is about 9.8–13.8 V.
+  - Accuracy is about ±2 %: 1 % resistors, 0.2 % reference, comparator offset.
+- **Fail-safe:** with +3V3 down, the gate pull-down keeps Q7 off, so the buck can always start from the car.
+- **No Li-Po fitted:** the board would hiccup below the set point, so JP10 (gate to GND) disables the cut-off.
+- **Charging:** below the cut-off the TP4056 has no input (V5 is off), so the Li-Po discharges until the car recovers by the hysteresis margin, for example while driving. USB-C charging still works at any time.

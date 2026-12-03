@@ -31,6 +31,15 @@ vehicle OVMS supports.
   - TP4056 charger at 600 mA, which charges only between about 3 °C and 45 °C (board NTC).
   - P-FET load-sharing: switchover is automatic.
   - Both bucks run at 100 % duty on battery.
+  - **Charges from USB-C too:** plug any USB-C charger into the side port (with or without the car) and the Li-Po charges at 600 mA; a full 5000 mAh charge takes about 9 h. The board runs normally from USB at the same time.
+  - **The battery socket is J1 (JST-PH): pin 1 = + and pin 2 = −.** Check the polarity of your battery lead before plugging it in.
+- **Adjustable car-battery cut-off** (protects the 12 V battery):
+  - A comparator (TLV7031 + REF3025) watches the car battery. Below the set point it switches the TPS54360 off, so the whole board runs from the Li-Po and the car supplies only about 55 µA.
+  - The firmware still reads and reports the car battery voltage the whole time: the ADC divider is upstream of the cut-off.
+  - **Set with the 11-turn trimmer RV1:** with the car healthy, measure test point **TP3 "CUT SET"** to GND. **Cut-off voltage = 10 × TP3**; for example, 1.100 V means switch to the Li-Po below 11.0 V.
+  - Range is about 9.8–13.8 V. The board returns to car power about 0.6 V above the cut-off (hysteresis).
+  - **Bridge JP10** to disable the cut-off (needed if you run without a Li-Po, otherwise the board restarts in a loop when the car is below the set point).
+  - The TPS54360's own UVLO (stop 6.25 V) stays as a backstop.
 - **microSD** (1-bit SDMMC, same pins as v3.3) and **USB-C console/programming** (CP2102N with DTR/RTS auto-reset) side by side on the left edge.
 - **Optional 3.7 V fan output**, normally unused: JST-XH 2-pin header, P-FET switch, off by default.
   - `egpio output 6 0` turns it on and `egpio output 6 1` turns it off.
@@ -41,10 +50,11 @@ vehicle OVMS supports.
 
 ```
 OBD-II pin16 12V ─ PTC 1.1A/60V ─ TVS SMBJ33CA ─ SS310 ─ TPS54360 (60V) ─► V5 (5.0V) ◄─ SS34 ◄─ USB-C VBUS
-                                   └─ 500k/100k ─► ADC_IN (GPIO36, firmware factor12v 195.7)
+                                   ├─ 500k/100k ─► ADC_IN (GPIO36, firmware factor12v 195.7)
+                                   └─ 1M/111k ─► TLV7031 vs RV1 set point (REF3025) ─► 2N7002 pulls TPS54360 EN low below cut-off
 V5 ─► TP4056 charger ─► VBAT (1S Li-Po, JST-PH)
 V5 ─ SS54 ─┐
-VBAT ─ AO3401A (on when V5 absent) ─┴─► VSYS ─┬─ TPS62130 (3 A) ─► VBAT_MDM 3.94 V ─► SIM7600G-H (+440 µF, 1 µF, 5V TVS)
+VBAT ─ AO3401A (on when V5 absent) ─┴─► VSYS ─┬─ TPS62130 (3 A) ─► VBAT_MDM 3.94 V ─► SIM7600G-H (2×150 µF tant + 2×22 µF, 1 µF, 5V TVS)
                                              └─ TLV62569 (2 A) ─► +3V3 ─► ESP32, CAN, MAX7317, SD, logic
 ESP32 ─ SPI ─┬─ MCP2515 #1 (CAN2) ─ SN65HVD233        ESP32 TWAI ─ SN65HVD233 (CAN1, OBD 6/14)
              ├─ MCP2515 #2 (CAN3) ─ SN65HVD233        each Rs = (firmware control) OR (READ-ONLY switch)
@@ -72,7 +82,7 @@ MAX7317 ports: **P0** modem power-key, **P1** SW_CTL (spare), **P2** CAN1 transc
 
 | Check | Tool | Result |
 |---|---|---|
-| Stock-firmware interface (every pin in `ovms_peripherals.h`) | `tools/verify_fw.py` | 40/40 |
+| Stock-firmware interface (every pin in `ovms_peripherals.h`) | `tools/verify_fw.py` (incl. 3 cut-off checks) | 43/43 |
 | Component-level vs OVMS v3.3 mainboard + modem schematics (values and connections) | `tools/verify_v33.py` | 64/64 |
 | SIM7600G-H symbol vs Hardware Design V1.08 Table 3, and pad usage rules | `tools/verify_sim7600.py` | 135/135 pads, no rule violations |
 | SIM7600G-H footprint vs datasheet Fig 4 (overlay of all 135 pads) | `tools/gen_sim7600_fp.py`, `fp_overlay_check.py` | all pads coincide |
@@ -93,7 +103,7 @@ Deliberate differences from v3.3 are listed in [docs/design_review.md](docs/desi
 ```
 OVMS-Lite.kicad_pro / .kicad_sch / .kicad_pcb   KiCad 10 project (root sheet + 6 sub-sheets)
 Power / MCU / CAN / Modem / Storage_USB / Connectors .kicad_sch
-OVMS_Lite.kicad_sym, OVMS_Lite.pretty/           project libraries (SIM7600G-H, MAX7317, ESP32-WROVER-E, OBD placeholder)
+OVMS_Lite.kicad_sym, OVMS_Lite.pretty/           project libraries (SIM7600G-H, MAX7317, ESP32-WROVER-E, Jiatel CR-PG001 OBD plug; old OBD placeholder kept for reference)
 sym-lib-table, fp-lib-table                      project-local library tables (${KIPRJMOD})
 freerouting.rules                                keeps In1 (GND plane) free of tracks during autorouting
 docs/
@@ -129,17 +139,20 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 
 ## Before ordering
 
-1. **OBD-II connector footprint is a PLACEHOLDER.** The pinout is right, but the land pattern must be replaced with the drawing of the actual PCB-mount male J1962 connector you buy, then the bottom strip re-placed and re-routed.
+1. **OBD-II connector:** J9 is the **Jiatel CR-PG001** right-angle male J1962 (PCB-mount, 2 × 8 tails at 4.00 mm pitch, rows 3.00 mm apart, Ø1.35 mm holes), built from its drawing rev C. The plug shroud overhangs the board edge by design. **Before soldering, check with a meter that the outer-row tail at the +x end is pin 16 (+12 V)** and the inner-row tail beside it is pin 8.
 2. LCSC part numbers + BOM/CPL for PCBWay. The values and MPNs are in the schematic; LCSC numbers are not filled yet.
 3. ~~TPS54360 compensation~~ **done (2026-12-03).** The 12 V → 5 V stage now uses the values from TI's own datasheet design example (SLVSBB4G §8.2: 8.5–60 V in, 5 V / 3.5 A, 600 kHz), which is the same power stage: 8.2 µH, 13.0 k / 6.8 nF / 39 pF, UVLO 523 k / 84.5 k (start 8 V, stop 6.25 V). Loop model (`tools/tps54360_loop.py`): phase margin ≥ 69°, crossover 14–35 kHz over 0.1–3 A load, 40–100 µF output capacitance and the unknown slope-compensation Q.
    *Slide switch:* ~~PCM12SMTR obsolete~~ **resolved.** SW3 is now the in-production **E-Switch EG1215AA**, with the C&K PCM12SMTR (EOL) as the approved alternate. Both use the same land pattern (verified against both datasheets within 0.05 mm) and the same switching direction (slider at the pin-1 end closes 1–2 = R/O). No layout change.
 4. Check the battery pack polarity against the JST-PH socket (pin 1 = +, marked on the silkscreen).
 5. Check the fit at the car's OBD socket: the board protrudes about 120 mm.
+6. Set the car-battery cut-off (RV1, read at TP3: 10 × TP3 = cut-off volts) before leaving it in the car. With no Li-Po fitted, bridge JP10.
+7. **TPS62130 (modem supply) filter, fixed 2026-12-03:** 1.0 µH (Coilcraft XAL4020-102ME), FSW tied to GND (2.5 MHz), 2 × 150 µF tantalum + 2 × 22 µF ceramic, about 324 µF effective. That puts the LC corner at about 8.8 kHz, inside TI's stable region (SLVA463 Table 1: ≥ ~7 kHz), while still meeting SIMCom's ≥ 300 µF bulk. The previous 2.2 µH with ~464 µF (about 5 kHz) was in TI's unstable region.
 
 ## Using it in a car
 
 - **Smart 453 warning (from the OVMS docs):** third-party OBD devices may corrupt the HV battery contactor cycle counter, which can leave the car undriveable and may void the HV battery warranty. **Bench-test on a CAN simulator or another vehicle first, and keep the switch in READ-ONLY.** Firmware 3.3.006+ can monitor it (`xsq hvcycles`).
-- On battery backup the 12 V reading (`ADC_IN`) drops to 0 when the car's 12 V is gone. Review the firmware's 12 V alert and power-management settings.
+- The firmware's 12 V reading (`ADC_IN`) keeps following the car battery when the cut-off has moved the board onto the Li-Po. It only reads 0 if the car's 12 V is physically gone (unplugged). The stock 12 V alert works unchanged.
+- **Optional Li-Po voltage sense (not fitted):** R95/R96 (100 k/100 k) and C65 divide VBAT onto `BAT_SENSE`. Closing JP9 routes it to expansion pin EXP_1 for a future firmware or plug-in. Stock firmware ignores it.
 - Measure the sleep current on the prototype before leaving it plugged in long term.
 
 ## References (not redistributed here)

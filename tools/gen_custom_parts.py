@@ -111,6 +111,48 @@ def obd():
     text(L, 'VERIFY vs CONNECTOR', 0, 6, 'F.SilkS', 1.0)
     write('OBD2_Male_J1962_PLACEHOLDER', L)
 
+# ---------------- OBD-II male, right angle: Jiatel CR-PG001 (rev C, 'OBDII 90 deg') ----------------
+def obd_jiatel():
+    """Shenzhen Jiatel Hardware Electronics CR-PG001 rev C drawing ('Add PCB info' 2020-05-26):
+    2 rows x 8 tails, 4.00 pitch (28.00 over 8), rows 3.00 apart, hole D1.35 +0.1/-0, tails 3.50 and 6.50(+-0.3)
+    behind the housing rear face (A-A section: 3.00 + 6.50), housing 37.60 wide x 20.00 deep x 13.50 high,
+    D-shroud 40.26 tall. Pin map (rear view labels 9-16 on the outer tails; front view 1-8 on the wide side of
+    the D, consistent with SAE J1962 mirrored for a male plug): pins 1-8 = inner row (3.5 mm), pins 9-16 =
+    outer row (6.5 mm), pin n directly behind pin n+8.
+    Origin = centre of the housing rear face; +y = toward the mating face (off the board edge).
+    Board edge goes at y = +2.0 so the D-shroud overhangs and can enter the vehicle socket.
+    Seen from the top with the mating face toward +y: pin 1 / 9 at -x, pin 8 / 16 at +x.
+    VERIFY on the real part: pin 16 (+12 V) = outer row, +x end."""
+    L = fp_header('OBD2_Male_J1962_RA_Jiatel_CR-PG001', 'OBD-II SAE J1962 male 16 pin, right angle PCB mount, Jiatel CR-PG001 rev C; board edge 2.0 mm in front of the housing rear face', 'through_hole')
+    prop(L, 'Reference', 'J**', 0, -9.5, 'F.SilkS')
+    prop(L, 'Value', 'OBD2_Male_RA', 0, 10, 'F.Fab')
+    prop(L, 'Footprint', '', 0, 0, 'F.Fab', True)
+    prop(L, 'Datasheet', 'https://www.jiatelcn.com/wp-content/uploads/2025/05/OBDII-Male-90-RA-Model.pdf', 0, 0, 'F.Fab', True)
+    for i in range(8):
+        x = -14.0 + 4.0 * i
+        L.append('\t(pad "%d" thru_hole %s (at %.3f %.3f) (size 2.3 2.3) (drill 1.4) (layers "*.Cu" "*.Mask") (uuid "%s"))'
+                 % (i + 1, 'rect' if i == 0 else 'circle', x, -3.5, u()))
+        L.append('\t(pad "%d" thru_hole circle (at %.3f %.3f) (size 2.3 2.3) (drill 1.4) (layers "*.Cu" "*.Mask") (uuid "%s"))'
+                 % (i + 9, x, -6.5, u()))
+    # fab: housing 37.6 x 20.0 from the rear face, D-shroud 40.26 at the front, board edge line
+    rect(L, -18.8, 0.0, 18.8, 20.0, 'F.Fab', 0.1)
+    rect(L, -20.13, 6.0, 20.13, 20.0, 'F.Fab', 0.1)
+    line(L, -21.0, 2.0, 21.0, 2.0, 'Dwgs.User', 0.1)
+    text(L, 'BOARD EDGE', 0, 1.2, 'Dwgs.User', 0.8)
+    text(L, 'shroud overhangs edge', 0, 12.0, 'F.Fab', 1.0)
+    # courtyard: tails + housing (+0.25), the shroud part lies past the board edge
+    rect(L, -20.4, -8.1, 20.4, 20.3, 'F.CrtYd', 0.05)
+    # silk only on the board part: outline of the rear of the housing + pin labels
+    line(L, -18.95, -8.0, -18.95, 1.7, 'F.SilkS', 0.12)
+    line(L, 18.95, -8.0, 18.95, 1.7, 'F.SilkS', 0.12)
+    line(L, -18.95, -8.0, 18.95, -8.0, 'F.SilkS', 0.12)
+    text(L, '1', -16.2, -3.5, 'F.SilkS', 0.8)
+    text(L, '9', -16.2, -6.5, 'F.SilkS', 0.8)
+    text(L, '8', 16.2, -3.5, 'F.SilkS', 0.8)
+    text(L, '16', 16.6, -6.5, 'F.SilkS', 0.8)
+    write('OBD2_Male_J1962_RA_Jiatel_CR-PG001', L)
+
+
 # ---------------- MAX7317 symbol ----------------
 MAX_PINS = [  # num, name, type, side, slot
     ('16', 'V+', 'power_in', 'L', 0), ('2', '~{CS}', 'input', 'L', 2), ('1', 'SCLK', 'input', 'L', 3),
@@ -144,4 +186,8 @@ def max7317_sym():
     print('symbol MAX7317AEE added')
 
 if __name__ == '__main__':
-    wrover(); obd(); max7317_sym()
+    import sys
+    if 'obd_jiatel' in sys.argv:
+        obd_jiatel()
+    else:
+        wrover(); obd(); obd_jiatel(); max7317_sym()

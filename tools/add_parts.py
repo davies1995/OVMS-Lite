@@ -5,7 +5,11 @@ import math
 OX, OY, W, LEN = 100.0, 50.0, 61.0, 120.0
 PCB = os.path.join(PROJ, 'OVMS-Lite.kicad_pcb')
 # ref: (anchor ref, anchor pad, preferred sides)
-TARGET = {'C64': ('U16', '62', 'BF'), 'D19': ('U16', '38', 'BF'), 'TP1': ('U16', '85', 'FB'), 'TP2': ('U16', '15', 'BF')}
+TARGET = {'C64': ('U16', '62', 'BF'), 'D19': ('U16', '38', 'BF'), 'TP1': ('U16', '85', 'FB'), 'TP2': ('U16', '15', 'BF'),
+          'R95': ('J1', '2', 'BF'), 'R96': ('J1', '2', 'BF'), 'C65': ('J1', '2', 'BF'), 'JP9': ('J1', '2', 'FB'),
+          'Q7': ('U1', '3', 'FB'), 'R103': ('U1', '3', 'FB'), 'R104': ('U1', '3', 'FB'), 'JP10': ('U1', '3', 'FB'), 'U20': ('U1', '3', 'FB'), 'C69': ('U1', '3', 'FB'), 'R100': ('U1', '3', 'FB'), 'R99': ('U1', '3', 'FB'), 'R101': ('U1', '3', 'FB'), 'R102': ('U1', '3', 'FB'), 'C68': ('U1', '3', 'FB'), 'U19': ('U1', '3', 'FB'), 'C66': ('U1', '3', 'FB'), 'C67': ('U1', '3', 'FB'), 'R97': ('U1', '3', 'FB'), 'R98': ('U1', '3', 'FB'), 'RV1': ('U1', '3', 'F'), 'TP3': ('U1', '3', 'F')}
+# exact placements (board-local mm, rot, side) for parts that must sit at a defined spot
+FIXEDPOS = {'J9': (30.5, 118.0, 0, 'F')}     # OBD rear face 2.0 mm inside the bottom edge; shroud overhangs
 
 comps, pads = read_netlist()
 board = pcbnew.LoadBoard(PCB)
@@ -31,12 +35,19 @@ def is_tht(fp):
     return any(p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH) for p in fp.Pads())
 
 
-def occupied(side):
+def occupied(side, me=None):
     out = []
     for f in board.GetFootprints():
+        if me is not None and f.GetReference() == me:
+            continue
+        if f.GetReference() in PENDING:          # not yet placed (still at the origin)
+            continue
         if is_tht(f) or (f.IsFlipped() == (side == 'B')):
             out.append(crt(f, 0.0))
     return out
+
+
+PENDING = set()
 
 
 def ov(a, b):
@@ -81,6 +92,15 @@ for c in comps:
         if n:
             p.SetNet(getnet(n))
     board.Add(fp)
+    PENDING.add(ref)
+    if ref in FIXEDPOS:
+        PENDING.discard(ref)
+        x, y, rot, side = FIXEDPOS[ref]
+        if side == 'B':
+            fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        fp.SetOrientationDegrees(rot); fp.SetPosition(pcbnew.VECTOR2I(mm(OX + x), mm(OY + y)))
+        print('placed %s at fixed (%.2f, %.2f) rot %d side %s' % (ref, x, y, rot, side))
+        continue
     aref, apad, sides = TARGET[ref]
     ap = [p for p in fps[aref].Pads() if p.GetNumber() == apad][0].GetPosition()
     tx, ty = pcbnew.ToMM(ap.x), pcbnew.ToMM(ap.y)
@@ -98,7 +118,7 @@ for c in comps:
                     r = crt(fp, 0.25)
                     if r[0] < OX + 0.5 or r[1] < OY + 0.5 or r[2] > OX + W - 0.5 or r[3] > OY + LEN - 0.5:
                         continue
-                    if any(ov(r, o) for o in occupied(side) if o != crt(fp, 0.0)):
+                    if any(ov(r, o) for o in occupied(side, me=ref)):
                         continue
                     if copper_clash(fp):
                         continue
@@ -108,6 +128,7 @@ for c in comps:
                 if done: break
             if done: break
         if done: break
+    PENDING.discard(ref)
     if not done:
         print('COULD NOT PLACE', ref)
 board.Save(PCB)
