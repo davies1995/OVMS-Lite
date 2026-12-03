@@ -60,8 +60,9 @@ def FLAG(ref, net):
 # =====================================================================================
 sheet('Power')
 # ---- 12 V input from OBD pin 16: fuse -> TVS -> reverse diode -> 60 V buck to 5 V
-# PTC must be rated above the TVS clamp (~53 V): 60 V, 1.1 A hold (e.g. Littelfuse 1812L110/60)
-part('F1', 'Device:Polyfuse', 'PTC 1.1A/60V', 'Fuse:Fuse_1812_4532Metric', {1: 'OBD_12V', 2: 'OBD_12V_F'}, MPN='1812L110/60MR')
+# PTC 1.1 A hold. Ideally rated above the TVS clamp (~53 V), but no 1812 1.1 A/60 V part is stocked (2026-12): the
+# 48 V LUTE 1812L110/48QR is used (see bom_sources.py / design review). 60 V 1812 parts only reach 0.5 A hold.
+part('F1', 'Device:Polyfuse', 'PTC 1.1A/48V', 'Fuse:Fuse_1812_4532Metric', {1: 'OBD_12V', 2: 'OBD_12V_F'})
 part('D1', 'Device:D_TVS', 'SMBJ33CA', 'Diode_SMD:D_SMB', {1: 'OBD_12V_F', 2: 'GND'}, LCSC='C113993')
 DS('D2', 'SS310 (100V 3A)', 'OBD_12V_F', 'VIN_PROT', 'Diode_SMD:D_SMA', LCSC='C22452')
 C('C1', '2.2uF/100V', 'VIN_PROT', 'GND', C1210, LCSC='C162223')
@@ -148,8 +149,8 @@ part('JP8', 'Jumper:SolderJumper_2_Open', 'FAN ALWAYS ON', 'Jumper:SolderJumper-
 # (OBD_12V_F, same tap as the firmware ADC) and, below the set point, turns Q7 on which pulls BUCK_EN low: the
 # TPS54360 stops, V5 collapses and Q1 load-shares the whole board onto the Li-ion. The firmware keeps reading
 # the car battery (ADC_IN is upstream). Car drain while cut off ~55 uA. Set point by multi-turn trimmer RV1:
-#   cut-off (falling)  = 10.0 x V(TP3 'CUT SET', measured while running from the car)
-#   reconnect (rising) = cut-off + ~0.55 V hysteresis.  RV1 range: TP3 ~0.98..1.38 V -> ~9.8..13.8 V.
+#   cut-off (falling)  = 10.1 x V(TP3 'CUT SET', measured while running from the car)
+#   reconnect (rising) = cut-off + ~0.55 V hysteresis.  RV1 range: TP3 ~0.98..1.38 V -> ~9.9..13.9 V.
 # Q7 gate has a pull-down so an unpowered comparator never blocks start-up. JP10 closed = cut-off disabled.
 part('U19', 'Reference_Voltage:REF3025', 'REF3025 2.5V', SOT23, {1: '+3V3', 2: 'CUT_REF', 3: 'GND'}, MPN='TI REF3025AIDBZR')
 C('C66', '100nF', '+3V3', 'GND')
@@ -160,8 +161,8 @@ part('RV1', 'Device:R_Potentiometer_Trim', '10K 11-turn CUT-OFF ADJ', 'Potentiom
 R('R98', '24.9K', 'CUT_PL', 'GND')
 R('R99', '3.3K', 'CUT_WIPER', 'CUT_SET')   # + ~15 k trimmer Thevenin -> ~0.6 V hysteresis
 R('R100', '1M', 'CUT_SET', 'CUT_OUT')            # hysteresis
-R('R101', '1M', 'OBD_12V_F', 'CUT_SENSE')        # car-battery divider, ratio 10.01
-R('R102', '111K', 'CUT_SENSE', 'GND')
+R('R101', '1M', 'OBD_12V_F', 'CUT_SENSE')        # car-battery divider, ratio 10.09 (111K not stocked)
+R('R102', '110K', 'CUT_SENSE', 'GND')
 C('C68', '100nF', 'CUT_SENSE', 'GND')
 part('U20', 'Comparator:TLV7031DBV', 'TLV7031DBV', SOT235,
      {1: 'CUT_OUT', 2: 'GND', 3: 'CUT_SET', 4: 'CUT_SENSE', 5: '+3V3'}, MPN='TI TLV7031DBVR')
@@ -270,8 +271,8 @@ part('U16', 'OVMS_Lite:SIM7600G-H', 'SIM7600G-H', 'OVMS_Lite:SIM7600G-H', {
     71: 'MDM_TXD_1V8', 72: 'MDM_DTR_1V8', 79: 'GNSS_ANT', 82: 'MAIN_ANT', 85: 'MDM_USB_BOOT'}, LCSC='',
     Note='BOOT_CFG0 (85) must stay unconnected')
 # 2x150 uF tantalum = 300 uF (SIMCom sec 3.1.1 >= 300 uF) while keeping the TPS62130 LC corner in TI's stable region
-CP('C42', '150uF/6.3V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', MPN='150uF 6.3V tantalum 7343 (low ESR)')
-CP('C43', '150uF/6.3V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', MPN='150uF 6.3V tantalum 7343 (low ESR)')
+CP('C42', '150uF/10V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', MPN='150uF 10V tantalum 7343 (low ESR)')
+CP('C43', '150uF/10V', 'VBAT_MDM', 'GND', 'Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D', MPN='150uF 10V tantalum 7343 (low ESR)')
 C('C44', '100nF', 'VBAT_MDM', 'GND', LCSC='C14663')
 C('C45', '33pF', 'VBAT_MDM', 'GND', LCSC='C1663')
 C('C46', '10pF', 'VBAT_MDM', 'GND', LCSC='C1634')
@@ -382,3 +383,7 @@ for i in range(1, 7):
 # backup battery: 1S LiPo 3.7 V 5000 mAh, JST-PH 2.0 (pin 1 = +, pin 2 = -) -- CHECK pack polarity!
 part('J10', 'Connector_Generic:Conn_01x02', 'BATTERY 1S (JST-PH)', 'Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal',
      {1: 'VBAT', 2: 'GND'}, LCSC='C295747')
+
+# ---- sourcing (LCSC / manufacturer / MPN) for every fitted part, verified against the LCSC catalogue
+import bom_sources as _bs
+_missing = _bs.apply(COMPONENTS)

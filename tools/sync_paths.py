@@ -40,8 +40,11 @@ for c in design.COMPONENTS:
     fp.SetDNP(c['fields'].get('DNP') == 'yes')
     fp.SetExcludedFromBOM(not in_bom)
     fp.SetField('MPN', c['fields'].get('MPN', c['value']))
-    if c['fields'].get('Note'):
-        fp.SetField('Note', c['fields']['Note'])
+    for k in ('LCSC', 'MFR', 'Note'):              # sourcing fields: mirror the schematic exactly (add / update / drop)
+        if c['fields'].get(k):
+            fp.SetField(k, c['fields'][k])
+        elif fp.HasField(k):
+            fp.RemoveField(k)
     for f in fp.GetFields():
         if f.GetName() not in ('Reference', 'Value'):
             f.SetVisible(False)

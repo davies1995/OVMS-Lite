@@ -72,14 +72,20 @@ Automated checks were run on the exported netlist:
 
 ## Car-battery cut-off (added 2026-12-03)
 
-- **Sense:** 1 M / 111 k from OBD_12V_F (ratio 10.01), 100 nF filter. Upstream of SS310 and of the firmware ADC divider, so the reading OVMS reports is unaffected.
+- **Sense:** 1 M / 110 k from OBD_12V_F (ratio 10.09), 100 nF filter. Upstream of SS310 and of the firmware ADC divider, so the reading OVMS reports is unaffected.
 - **Set point:** REF3025 (2.5 V, ±0.2 %) → 27.4 k + 10 k 11-turn trimmer (RV1) + 24.9 k → 3.3 k → comparator IN+ (TP3). 1 M hysteresis from the push-pull output.
 - **Comparator:** TLV7031 (315 nA, push-pull, from +3V3). Its output goes through 1 k to a 2N7002 (100 k gate pull-down), which pulls BUCK_EN low.
 - **Behaviour:**
-  - Cut-off = 10.0 × V(TP3), measured while on car power.
+  - Cut-off = 10.1 × V(TP3), measured while on car power (divider 1 M / 110 k).
   - Reconnect is about 0.6 V higher.
-  - Range is about 9.8–13.8 V.
+  - Range is about 9.9–13.9 V.
   - Accuracy is about ±2 %: 1 % resistors, 0.2 % reference, comparator offset.
 - **Fail-safe:** with +3V3 down, the gate pull-down keeps Q7 off, so the buck can always start from the car.
 - **No Li-Po fitted:** the board would hiccup below the set point, so JP10 (gate to GND) disables the cut-off.
 - **Charging:** below the cut-off the TP4056 has no input (V5 is off), so the Li-Po discharges until the car recovers by the hysteresis margin, for example while driving. USB-C charging still works at any time.
+
+## Input fuse rating (BOM, 2026-12-03)
+
+F1 is the LUTE 1812L110/48QR: 1.1 A hold, **48 V** maximum. No 1812 PTC with 1.1 A hold and a 60 V rating is in LCSC stock, and the 60 V 1812 parts only reach 0.5 A hold, which would trip in a hot car while the modem transmits and the Li-Po charges.
+
+The SMBJ33CA starts conducting at 36.7 V and clamps at about 53 V at full pulse current. A PTC is only stressed at its rated voltage once it has tripped, and a centrally suppressed load dump in a modern car stays below about 35–40 V, so the risk is low. For a fully 60 V-rated input, change the footprint to a larger (2920-size) PTC with 1.1 A hold and a 60 V rating.

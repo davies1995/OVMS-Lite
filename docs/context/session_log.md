@@ -112,3 +112,18 @@ python tools\drc_summary.py drc.json
 - **Results:** DRC 0 errors, 0 unconnected, 0 warnings; parity 0; ERC 0. verify_fw 43/43, verify_v33 64/64, verify_sim7600 OK.
 - **Workflow:** `add_parts.py` takes about 10 min near dense routing because of the copper-clash search.
 - **Backups (gitignored):** `OVMS-Lite.pre-cutoff.kicad_pcb`, `OVMS-Lite.pre-incroute3.kicad_pcb`.
+
+## 2026-12-03 — BOM / CPL for PCBWay
+
+- **Catalogue:** the JLCPCB/LCSC in-stock catalogue (cdfer, 606k parts) is cached at `~/.kicad-mcp/data/jlcparts_cache/cdfer.sqlite3`. The MCP's own db file was locked, so query the cache read-only with sqlite3.
+- **Old LCSC numbers:** many were wrong, for example C162223 (a 3 pF capacitor, not 2.2 µF/100 V), the ESP32 entry (an ESP32-C3) and CP2102N (the QFN28 part).
+- **New sourcing:** everything now lives in `tools/bom_sources.py`, keyed by (value, package) and applied at the end of `design.py`. `sync_paths.py` mirrors the LCSC, MFR and Note fields onto the footprints.
+- **Fab package:** `tools/make_fab.py` writes `fab/` (BOM, CPL and Gerbers). That's 209 parts in 99 lines; 95 have LCSC numbers, all verified with 0 mismatches.
+- **Not on LCSC:** SIM7600G-H LCC, MAX7317AEE+T, SIM8060-6-0-14-00, Jiatel CR-PG001.
+- **Stock-driven changes:**
+  - F1 → 1812L110/48QR (48 V).
+  - R102 → 110K, so the cut-off is 10.1 × TP3.
+  - C42/C43 → 10 V tantalum.
+  - SW3 is sourced as the PCM12SMTR.
+  - LEDs: green → Everlight yellow-green (Vf about 2 V, because the PWR LED runs from 3.3 V via 4.7k).
+- **Checks:** DRC 0, parity 0, ERC 0, verify_fw 43/43, verify_v33 64/64.
