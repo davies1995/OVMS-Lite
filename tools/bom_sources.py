@@ -97,9 +97,9 @@ S = {
     ('CP2102N-A02-GQFN24', 'QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm'): ('C969151', 'Skyworks/Silicon Labs', 'CP2102N-A02-GQFN24R', ''),
     ('SIM7600G-H', 'SIM7600G-H'): ('', 'SIMCom', 'SIM7600G-H (LCC)', 'not stocked by LCSC as the LCC module: PCBWay to source or consign. Must be the LCC solder module, NOT the -PCIE card.'),
     # ---------------- electromechanical
-    ('RESET', 'SW_Push_1P1T_NO_CK_KMR2'): ('C72443', 'C&K', 'KMR221GLFS', ''),
-    ('BOOT', 'SW_Push_1P1T_NO_CK_KMR2'): ('C72443', 'C&K', 'KMR221GLFS', ''),
-    ('MODEM PWR', 'SW_Push_1P1T_NO_CK_KMR2'): ('C72443', 'C&K', 'KMR221GLFS', ''),
+    ('RESET', 'SW_Push_1P1T_NO_CK_KMR2'): ('C221682', 'C&K', 'KMR241GLFS', 'KMR2 family, same body/land as KMR221GLFS (4 N force); swapped for JLC stock'),
+    ('BOOT', 'SW_Push_1P1T_NO_CK_KMR2'): ('C221682', 'C&K', 'KMR241GLFS', 'KMR2 family, same body/land as KMR221GLFS (4 N force); swapped for JLC stock'),
+    ('MODEM PWR', 'SW_Push_1P1T_NO_CK_KMR2'): ('C221682', 'C&K', 'KMR241GLFS', 'KMR2 family, same body/land as KMR221GLFS (4 N force); swapped for JLC stock'),
     ('EG1215AA R/O-R/W', 'SW_SPDT_PCM12'): ('C221841', 'C&K', 'PCM12SMTR', 'LCSC stock is the C&K PCM12SMTR; E-Switch EG1215AA is the drop-in alternate (same land, same direction)'),
     ('10K 11-turn CUT-OFF ADJ', 'Potentiometer_Bourns_3224W_Vertical'): ('C81348', 'Bourns', '3224W-1-103E', ''),
     ('U.FL MAIN', 'U.FL_Hirose_U.FL-R-SMT-1_Vertical'): ('C88374', 'Hirose', 'U.FL-R-SMT-1(80)', ''),

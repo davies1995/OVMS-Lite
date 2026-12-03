@@ -13040,7 +13040,7 @@
 				)
 			)
 		)
-		(property "MPN" "KMR221GLFS"
+		(property "MPN" "KMR241GLFS"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13052,7 +13052,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C72443"
+		(property "LCSC" "C221682"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13069,6 +13069,18 @@
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "252e35df-c982-4c5b-998f-ba694d5b4f67")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Note" "KMR2 family, same body/land as KMR221GLFS (4 N force); swapped for JLC stock"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "d549818e-f511-4223-a7df-8e8a181a969c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13316,7 +13328,7 @@
 				)
 			)
 		)
-		(property "MPN" "KMR221GLFS"
+		(property "MPN" "KMR241GLFS"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13328,7 +13340,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C72443"
+		(property "LCSC" "C221682"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13345,6 +13357,18 @@
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "39feada8-a96a-4651-833e-91d6c96a0cde")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Note" "KMR2 family, same body/land as KMR221GLFS (4 N force); swapped for JLC stock"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "c589173b-6d71-492d-9db8-4772ebf010a4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22985,7 +23009,7 @@
 				)
 			)
 		)
-		(property "MPN" "KMR221GLFS"
+		(property "MPN" "KMR241GLFS"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -22997,7 +23021,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C72443"
+		(property "LCSC" "C221682"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -23014,6 +23038,18 @@
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "771f3f74-cfd3-4fcc-916a-569bf1aca283")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Note" "KMR2 family, same body/land as KMR221GLFS (4 N force); swapped for JLC stock"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "e97b8628-8b23-4459-a9f2-a390139526aa")
 			(effects
 				(font
 					(size 1.27 1.27)

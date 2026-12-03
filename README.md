@@ -195,6 +195,8 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
    - **Nano-SIM J2** is GCT **SIM8060-6-1-14-00-A** (C2943124). This is the card-detect-switch, tape-and-reel version of the -6-0-14-00 footprint: same body and PCB layout per the GCT drawing, and its switch only shorts GND to GND here. **Do not accept an auto-matched different nano-SIM holder** (e.g. "NANOSIM-6P-H135"): its land pattern is different.
    - **U.FL J3–J5:** if the assembler shows C88374 with no stock, pick an in-stock U.FL-compatible (IPEX MHF I, 2 × 2 mm) receptacle, such as TE 1909763-1 (C392444) or BAT Wireless BWIPX-1-001E (C496552). They use the same land pattern.
    - **Low LCSC stock:** Bourns SRP7028A-8R2M (L1). The alternate is listed in the BOM notes.
+   - **Tactile switches SW1/SW2/SW4:** C&K KMR241GLFS (C221682). It's the same KMR2 body and land as the KMR221GLFS, with a firmer 4 N press, and was swapped in because JLC was short of the original.
+   - **MAX7317 (U6) and SIM7600G-H (U16):** order through the assembler's global sourcing. Check that the SIM7600 match is the **LCC solder module "SIM7600G-H"**, not "SIM7600G-H-PCIE" or "-M2".
    - **Substitutions forced by stock:**
      - F1 is 1812L110/48QR (1.1 A, **48 V**). No 1812 1.1 A/60 V part is stocked; 60 V 1812 parts only reach 0.5 A hold.
      - R102 is 110 K, so the cut-off is 10.1 × TP3.
