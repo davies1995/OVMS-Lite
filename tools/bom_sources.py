@@ -105,7 +105,7 @@ S = {
     ('U.FL MAIN', 'U.FL_Hirose_U.FL-R-SMT-1_Vertical'): ('C88374', 'Hirose', 'U.FL-R-SMT-1(80)', ''),
     ('U.FL AUX', 'U.FL_Hirose_U.FL-R-SMT-1_Vertical'): ('C88374', 'Hirose', 'U.FL-R-SMT-1(80)', ''),
     ('U.FL GNSS', 'U.FL_Hirose_U.FL-R-SMT-1_Vertical'): ('C88374', 'Hirose', 'U.FL-R-SMT-1(80)', ''),
-    ('NANO SIM', 'nanoSIM_GCT_SIM8060-6-0-14-00'): ('', 'GCT', 'SIM8060-6-0-14-00', 'LCSC only stocks the -6-1-14-00-A variant (C2943124); PCBWay to source the exact part'),
+    ('NANO SIM', 'nanoSIM_GCT_SIM8060-6-0-14-00'): ('C2943124', 'GCT', 'SIM8060-6-1-14-00-A', 'Same body and PCB layout as -6-0-14-00 (GCT drawing: digit 3 = card-detect switch 0/1, -A = tape & reel). Its switch closes C5 to the shell; both are GND here, so it is harmless. Do NOT accept other nano-SIM holders (different land).'),
     ('microSD', 'microSD_HC_Hirose_DM3AT-SF-PEJM5'): ('C114218', 'Hirose', 'DM3AT-SF-PEJM5', ''),
     ('USB-C', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12'): ('C165948', 'Korean Hroparts', 'TYPE-C-31-M-12', ''),
     ('BATTERY 1S (JST-PH)', 'JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal'): ('C295747', 'JST', 'S2B-PH-SM4-TB(LF)(SN)', 'pin 1 = +'),

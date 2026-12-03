@@ -28923,7 +28923,7 @@
 				)
 			)
 		)
-		(property "MPN" "SIM8060-6-0-14-00"
+		(property "MPN" "SIM8060-6-1-14-00-A"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -28947,11 +28947,23 @@
 				)
 			)
 		)
-		(property "Note" "LCSC only stocks the -6-1-14-00-A variant (C2943124); PCBWay to source the exact part"
+		(property "Note" "Same body and PCB layout as -6-0-14-00 (GCT drawing: digit 3 = card-detect switch 0/1, -A = tape & reel). Its switch closes C5 to the shell; both are GND here, so it is harmless. Do NOT accept other nano-SIM holders (different land)."
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "f927012f-7efc-44ec-9e4d-3221a51ce909")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "LCSC" "C2943124"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "4bf98562-21ae-469e-9393-4ae9c4d95365")
 			(effects
 				(font
 					(size 1.27 1.27)
