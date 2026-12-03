@@ -34,7 +34,12 @@ Automated checks were run on the exported netlist:
 ## Electrical sanity checks (beyond the brief)
 
 - **12 V input:** OBD pin 16 → PTC 1.1 A / **60 V** → SMBJ33CA (bidirectional, clamp ~53 V) → SS310 reverse diode → TPS54360 (60 V). Worst-case input ≈ 0.7 A at 12 V (modem 1 A @3.94 V + ESP + 600 mA charging) is under the PTC hold current.
-- **TPS54360 loop** (datasheet type-II equations, gm_ea 350 µS, gm_ps 12 A/V, Cout 2×47 µF): crossover ≈ 36–56 kHz (fsw 600 kHz); comp zero 1.07 kHz against load pole 1.18 kHz. Plausible, but **confirm with TI WEBENCH** before ordering.
+- **TPS54360 loop: confirmed and corrected (2026-12-03).** TI's datasheet example (SLVSBB4G §8.2, Fig 34) is this exact stage: 8.5–60 V → 5 V / 3.5 A at 600 kHz, RT 162 k, 2 × 47 µF, FB 53.6 k / 10.2 k, B560C-class diode, 2 × 2.2 µF / 100 V input.
+  - Rev A had compensation 31.6 k / 4.7 nF / 47 pF, L 6.8 µH and UVLO 100 k / 17.4 k.
+  - The loop model (`tools/tps54360_loop.py`: gm_ea 350 µS, gm_ps 12 A/V, sampling double pole with Q swept 0.5–2) showed crossover up to 73 kHz and a worst-case phase margin of 34° (40 µF derated, light load). The inductor was also below TI's 7.3 µH minimum at 60 V in.
+  - Changed to TI's values: **L1 8.2 µH (Isat ≥ 5.5 A), R8 13.0 k, C6 6.8 nF, C7 39 pF, R3/R4 523 k / 84.5 k**.
+  - Result: crossover 14–35 kHz, **phase margin ≥ 69°** in every case, UVLO start 8.0 V / stop 6.25 V, and EN divider standby current about 20 µA (was about 100 µA).
+  - WEBENCH itself needs a TI login and wasn't run; TI's published reference design plus the loop model stand in for it.
 - **Switchover when car power drops:** VSYS is held by the P-FET body diode at VBAT − 0.6 V for roughly 0.3 ms until V5 collapses and the FET turns on. 440 µF on VBAT_MDM rides through it.
 - **USB-only bench power** also powers the modem, the same as v3.3 (USB_5V → EXT_PWR). A laptop port may not sustain LTE TX peaks, so use 12 V or the battery for modem tests.
 - **Strapping:** GPIO12 floating (3.3 V flash). GPIO0/2 pulled high through SD_DATA0 10K. GPIO15 pulled high (boot log enabled, as v3.3). GPIO5 pulled high.
@@ -52,7 +57,8 @@ Automated checks were run on the exported netlist:
 
 1. Real OBD-II male connector drawing → replace the placeholder footprint (pin positions, pegs, board-edge offset).
 2. LCSC/MPN for every line, then BOM + CPL for PCBWay.
-3. WEBENCH check of the TPS54360 compensation; confirm the TPS62130 FSW tie (works at either 1.25 or 2.5 MHz with 2.2 µH).
+3. ~~TPS54360 compensation~~: done, see above. Still worth confirming the TPS62130 FSW tie (it works at either 1.25 or 2.5 MHz with 2.2 µH).
+3a. **Slide switch SW3:** the legends now match the datasheet direction (slider at pin 1 / +3V3 = R/O; at pin 3 / GND = R/W). The C&K PCM12SMTR is **obsolete / last-time-buy** (DigiKey LTB 2026-05-08). Confirm availability, or pick a pin-compatible substitute and re-check its pin-1 direction.
 4. Route, then DRC, then Gerbers.
 5. Firmware settings when the board runs on battery: the 12 V reading drops to 0 when the car's 12 V is gone, so check the `power` / 12 V alert settings.
 6. Size: 120 mm protruding from the OBD socket. Check knee clearance at the Smart 453 OBD location.

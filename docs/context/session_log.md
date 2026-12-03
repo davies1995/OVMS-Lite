@@ -61,6 +61,11 @@ A condensed record of how rev A was produced, the decisions taken, and the probl
 - Packing parts by courtyard alone isn't enough: also check existing tracks and vias, and unplated holes block both sides.
 - Placement must clear H1–H6, the ESP32 antenna keep-out (x 0–21, y 0–7.5 mm) and footprint rule areas (SIM7600 keep-out, nano-SIM).
 
+## 5a. 2026-12-03 follow-up
+- **TPS54360:** the datasheet design example (SLVSBB4G §8.2) is this exact stage. Rev A's compensation (31.6 k / 4.7 nF / 47 pF) gave crossover up to 73 kHz and 34° worst-case PM. Switched to TI's 13.0 k / 6.8 nF / 39 pF, 8.2 µH and UVLO 523 k / 84.5 k, which gives PM ≥ 69° (`tools/tps54360_loop.py`). Value-only changes, no re-route.
+- **SW3 direction:** from the C&K PCM12 datasheet (supplied by the owner), POS.1 = slider at the terminal-1 end closes 1–2 and POS.2 = slider at the terminal-3 end closes 2–3. Pin 1 is +3V3, so the R/O legend goes at the pin-1 end and R/W at the pin-3 end. The R/W spot above H5 is tight, so `tools/sw3_rw_label.py` places it at a fixed spot verified by DRC. Run it after `silk_tidy.py`. The amber LED's label is now "R/O ON".
+- PCM12SMTR is obsolete / LTB.
+
 ## 6. Deviations from OVMS v3.3 (intentional)
 - Merged mainboard + modem; direct OBD-II plug (placeholder footprint); no SW_12V/BTS452R.
 - New power path with Li-Po backup; TPS62130 for the modem (3.94 V) instead of AOZ1280; TLV62569 for 3.3 V.
@@ -89,5 +94,7 @@ python tools\drc_summary.py drc.json
 & "C:\Program Files\KiCad\10.0\bin\python.exe" tools\route.py export
 & "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\java.exe" -jar "$env:USERPROFILE\.kicad-mcp\freerouting.jar" -de OVMS-Lite.dsn -do OVMS-Lite.ses -dr freerouting.rules -mp 80 --router.job_timeout=900 --gui.enabled=false
 & "C:\Program Files\KiCad\10.0\bin\python.exe" tools\route.py import
-#   then: stitch.py, fixups.py, island_vias.py, clean_dangling.py (loop with DRC), silk_tidy.py, sync_paths.py, set_rules.py, DRC
+#   then: stitch.py, fixups.py, island_vias.py, clean_dangling.py (loop with DRC), silk_tidy.py, sw3_rw_label.py,
+#         sync_paths.py, set_rules.py, DRC
+# buck loop check:  python tools\tps54360_loop.py
 ```

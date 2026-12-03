@@ -74,17 +74,20 @@ C('C4', '100nF', 'ADC_IN', 'GND', LCSC='C14663')
 # TPS54360 buck 12 V -> 5.0 V / 3.5 A, 600 kHz
 part('U1', 'Regulator_Switching:TPS54360DDA', 'TPS54360DDA', 'Package_SO:TI_SO-PowerPAD-8_ThermalVias',
      {1: 'BUCK_BOOT', 2: 'VIN_PROT', 3: 'BUCK_EN', 4: 'BUCK_RT', 5: 'BUCK_FB', 6: 'BUCK_COMP', 7: 'GND', 8: 'BUCK_SW', 9: 'GND'}, LCSC='C93210')
-R('R3', '100K', 'VIN_PROT', 'BUCK_EN', LCSC='C25803')       # UVLO: start ~8 V
-R('R4', '17.4K', 'BUCK_EN', 'GND', LCSC='C22891')
+# TPS54360 values below = TI datasheet SLVSBB4G sec 8.2 design example (8.5-60 V in, 5 V / 3.5 A, 600 kHz),
+# which is this exact power stage. Loop checked with tools/tps54360_loop.py: PM >= 69 deg, fc 14-35 kHz.
+R('R3', '523K', 'VIN_PROT', 'BUCK_EN')       # UVLO start 8.0 V / stop 6.25 V (TI eq. 40/41), ~20 uA standby
+R('R4', '84.5K', 'BUCK_EN', 'GND')
 R('R5', '162K', 'BUCK_RT', 'GND', LCSC='C23178')           # fsw ~600 kHz
 C('C5', '100nF', 'BUCK_BOOT', 'BUCK_SW', LCSC='C14663')
 DS('D3', 'SS56 (60V 5A)', 'GND', 'BUCK_SW', 'Diode_SMD:D_SMC', LCSC='C35722')  # catch diode
-L('L1', '6.8uH 6A', 'BUCK_SW', 'V5', 'Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm', LCSC='C397280')
+L('L1', '8.2uH Isat>=5.5A', 'BUCK_SW', 'V5', 'Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm',
+  MPN='Bourns SRP7028A-8R2M (or equiv 8.2uH, Isat >= 5.5 A, Irms >= 3.5 A, 7x7 mm)')   # TI: Lmin 7.3 uH @ 60 V in
 R('R6', '53.6K', 'V5', 'BUCK_FB', LCSC='C23244')
 R('R7', '10.2K', 'BUCK_FB', 'GND', LCSC='C25744')
-R('R8', '31.6K', 'BUCK_COMP', 'BUCK_CC', LCSC='C23163')   # type-II comp (verify with WEBENCH)
-C('C6', '4.7nF', 'BUCK_CC', 'GND', LCSC='C53987')
-C('C7', '47pF', 'BUCK_COMP', 'GND', LCSC='C1671')
+R('R8', '13.0K', 'BUCK_COMP', 'BUCK_CC')   # type-II comp per TI example (fco target 23.9 kHz)
+C('C6', '6.8nF', 'BUCK_CC', 'GND')
+C('C7', '39pF', 'BUCK_COMP', 'GND')
 C('C8', '47uF/10V', 'V5', 'GND', C1210, LCSC='C96123')
 C('C9', '47uF/10V', 'V5', 'GND', C1210, LCSC='C96123')
 C('C10', '100nF', 'V5', 'GND', LCSC='C14663')

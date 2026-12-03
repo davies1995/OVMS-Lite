@@ -81,6 +81,36 @@ def place_text(item, side, cx, cy, ring, sizes=(1.0, 0.8), owner=None, angles=(0
     return False
 
 
+lab_fail = []
+
+# --- READ-ONLY switch legend first (highest priority for space) ---------------------------------------------------
+# C&K PCM12SMTR datasheet (Littelfuse, rev 03/14/25): POS.1 = slider toward terminal 1 -> 1-2 closed;
+# POS.2 = slider toward terminal 3 -> 2-3 closed. Here pin1 = +3V3, pin2 = CAN_RO, pin3 = GND, so the slider at the
+# pin-1 end = READ-ONLY and at the pin-3 end = READ/WRITE. Each legend must sit at its own end of the switch.
+sw = board.FindFootprintByReference('SW3')
+sp = {p.GetNumber(): p.GetPosition() for p in sw.Pads() if p.GetNumber()}
+sw_side = pcbnew.B_SilkS if sw.IsFlipped() else pcbnew.F_SilkS
+cb = sw.GetCourtyard(pcbnew.F_CrtYd).BBox()
+cx = cb.GetCenter().x
+for text, pin in (('R/O', '1'), ('R/W', '3')):
+    py = sp[pin].y
+    sgn = -1 if py < sp['2'].y else 1                       # which way along the slide axis this end lies
+    end_y = cb.GetY() - mm(0.7) if sgn < 0 else cb.GetBottom() + mm(0.7)
+    t = pcbnew.PCB_TEXT(board); t.SetText(text); t.SetLayer(sw_side); t.SetMirrored(sw_side == pcbnew.B_SilkS); board.Add(t)
+    cands = [(cx, end_y), (cb.GetX() + mm(1.2), end_y), (cb.GetRight() - mm(1.2), end_y)]
+    cands += [(cb.GetRight() + mm(dx), py + sgn * mm(dy)) for dx in (1.2, 1.6, 2.2) for dy in (0.5, 1.0, 1.5, 2.0)]
+    ok = False
+    for (x, y) in cands:
+        if place_text(t, sw_side, x, y, [0, 0.2], sizes=(1.0, 0.8, 0.7), angles=(0, 90)):
+            ty = t.GetPosition().y
+            other = sp['3' if pin == '1' else '1'].y
+            if abs(ty - py) < abs(ty - other):
+                ok = True; break
+            texts[sw_side].pop()
+    if not ok:
+        board.Delete(t); lab_fail.append(text)
+
+# --- reference designators ---------------------------------------------------------------------------------------
 hidden = placed = 0
 fails = []
 order = sorted(fps, key=lambda f: -f.GetBoundingBox(False).GetArea())
@@ -100,12 +130,11 @@ for f in order:
     else:
         rf.SetVisible(False); fails.append(ref)
 
-# board-level labels: (text, side, target ref, target pad or None, sizes)
-LABELS = [('PWR', 'D8', None), ('CHG', 'D5', None), ('FULL', 'D6', None), ('R/O', 'D9', None), ('NET', 'D13', None),
-          ('+', 'J10', '1'), ('+', 'J11', '1'), ('READ-ONLY <> R/W', 'SW3', None), ('RST', 'SW1', None),
+# --- other board-level labels --------------------------------------------------------------------------------------
+LABELS = [('PWR', 'D8', None), ('CHG', 'D5', None), ('FULL', 'D6', None), ('R/O ON', 'D9', None), ('NET', 'D13', None),
+          ('+', 'J10', '1'), ('+', 'J11', '1'), ('RST', 'SW1', None),
           ('BOOT', 'SW2', None), ('MDM PWR', 'SW4', None), ('FAN 3.7V', 'J11', None), ('BATT 1S', 'J10', None),
           ('OVMS-Lite rev A', None, None)]
-lab_fail = []
 for text, tref, tpad in LABELS:
     t = pcbnew.PCB_TEXT(board); t.SetText(text)
     if tref:

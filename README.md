@@ -23,6 +23,7 @@ vehicle OVMS supports.
   - CAN2 and CAN3: MCP2515 @16 MHz + SN65HVD233. They can be routed to OBD pins 3/11 and 12/13 by solder jumpers (open by default).
   - 120 Ω terminations on solder jumpers (open by default). NUP2105L ESD on each bus.
 - **Hardware READ-ONLY / READ-WRITE slide switch** on the board edge:
+  - Slide toward the **R/O** legend for read-only, toward **R/W** for read-write. The legends follow the C&K PCM12 datasheet: the slider at the pin-1 end closes 1–2 (+3V3), at the pin-3 end closes 2–3 (GND).
   - In read-only, 74LVC1G32 OR gates force every transceiver's `Rs` pin high. That's the same receive-only standby the firmware uses for listen mode, so nothing can transmit (not even ACK bits), whatever the firmware does.
   - It fails safe to read-only (100 kΩ pull-up). The amber **R/O** LED shows the mode.
   - Firmware can read the switch on expander port 9: `egpio input`.
@@ -130,7 +131,8 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 
 1. **OBD-II connector footprint is a PLACEHOLDER.** The pinout is right, but the land pattern must be replaced with the drawing of the actual PCB-mount male J1962 connector you buy, then the bottom strip re-placed and re-routed.
 2. LCSC part numbers + BOM/CPL for PCBWay. The values and MPNs are in the schematic; LCSC numbers are not filled yet.
-3. Confirm the TPS54360 compensation (31.6k / 4.7 nF / 47 pF, ~600 kHz, 12 V → 5 V) in TI WEBENCH.
+3. ~~TPS54360 compensation~~ **done (2026-12-03).** The 12 V → 5 V stage now uses the values from TI's own datasheet design example (SLVSBB4G §8.2: 8.5–60 V in, 5 V / 3.5 A, 600 kHz), which is the same power stage: 8.2 µH, 13.0 k / 6.8 nF / 39 pF, UVLO 523 k / 84.5 k (start 8 V, stop 6.25 V). Loop model (`tools/tps54360_loop.py`): phase margin ≥ 69°, crossover 14–35 kHz over 0.1–3 A load, 40–100 µF output capacitance and the unknown slope-compensation Q.
+   *Slide switch:* the C&K **PCM12SMTR is obsolete / last-time-buy**. Confirm stock at PCBWay or choose a pin-compatible SPDT (pin 1 = R/O end, pin 3 = R/W end; see the silkscreen).
 4. Check the battery pack polarity against the JST-PH socket (pin 1 = +, marked on the silkscreen).
 5. Check the fit at the car's OBD socket: the board protrudes about 120 mm.
 
