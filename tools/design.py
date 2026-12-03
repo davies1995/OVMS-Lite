@@ -144,7 +144,7 @@ R('R93', '10K', '+3V3', 'FAN_G')
 R('R94', '100R', 'EGPIO_5', 'FAN_G')
 DS('D18', 'B5819W', 'GND', 'FAN_PWR', 'Diode_SMD:D_SOD-123')     # flyback across the fan
 C('C63', '10uF', 'FAN_PWR', 'GND', C0805)
-part('JP8', 'Jumper:SolderJumper_2_Open', 'FAN ALWAYS ON', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: '+3V3', 2: 'FAN_PWR'})
+part('JP8', 'Jumper:Jumper_2_Open', 'FAN ALWAYS ON', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {1: '+3V3', 2: 'FAN_PWR'})
 # ---- adjustable car-battery cut-off ("switch to Li-ion below X V"). The comparator watches the car battery
 # (OBD_12V_F, same tap as the firmware ADC) and, below the set point, turns Q7 on which pulls BUCK_EN low: the
 # TPS54360 stops, V5 collapses and Q1 load-shares the whole board onto the Li-ion. The firmware keeps reading
@@ -170,7 +170,7 @@ C('C69', '100nF', '+3V3', 'GND')
 R('R103', '1K', 'CUT_OUT', 'CUT_G')
 R('R104', '100K', 'CUT_G', 'GND')
 part('Q7', 'Transistor_FET:2N7002', '2N7002', SOT23, {1: 'CUT_G', 2: 'GND', 3: 'BUCK_EN'}, LCSC='C8545')
-part('JP10', 'Jumper:SolderJumper_2_Open', 'CUT-OFF DISABLE', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: 'CUT_G', 2: 'GND'})
+part('JP10', 'Jumper:Jumper_2_Open', 'CUT-OFF DISABLE', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {1: 'CUT_G', 2: 'GND'})
 part('TP3', 'Connector:TestPoint', 'CUT SET x10', 'TestPoint:TestPoint_Pad_D1.0mm', {1: 'CUT_SET'})
 for i, n in enumerate(['GND', 'OBD_12V', 'OBD_12V_F', 'VIN_PROT', 'V5', 'VSYS', 'VBAT_MDM', '+3V3']):
     FLAG('#FLG%02d' % (i + 1), n)
@@ -259,7 +259,7 @@ for bus, mcp, xcvr, xtal, cs, intr in [(2, 'U12', 'U13', 'Y1', 'SP_CS1', 'SP_INT
 for bus in (1, 2, 3):
     p = 'CAN%d_' % bus
     R('R%d' % (89 + bus), '120R', p + 'H', p + 'TERM', fp='Resistor_SMD:R_0805_2012Metric', LCSC='C17437')
-    part('JP%d' % bus, 'Jumper:SolderJumper_2_Open', 'CAN%d 120R' % bus, 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: p + 'TERM', 2: p + 'L'})
+    part('JP%d' % bus, 'Jumper:Jumper_2_Open', 'CAN%d 120R' % bus, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {1: p + 'TERM', 2: p + 'L'})
     part('D%d' % (9 + bus), 'Power_Protection:NUP2105L', 'NUP2105L', SOT23, {1: p + 'H', 2: p + 'L', 3: 'GND'}, LCSC='C80227')
 
 # =====================================================================================
@@ -373,10 +373,10 @@ part('J9', 'Connector_Generic:Conn_01x16', 'OBD2 MALE (J1962)', 'OVMS_Lite:OBD2_
 R('R95', '100K', 'VBAT', 'BAT_SENSE', DNP='yes')
 R('R96', '100K', 'BAT_SENSE', 'GND', DNP='yes')
 C('C65', '100nF', 'BAT_SENSE', 'GND', DNP='yes')
-part('JP9', 'Jumper:SolderJumper_2_Open', 'BAT SENSE->IO32', 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: 'BAT_SENSE', 2: 'EXP_1'})
+part('JP9', 'Jumper:Jumper_2_Open', 'BAT SENSE->IO32', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {1: 'BAT_SENSE', 2: 'EXP_1'})
 # optional routing of CAN2 / CAN3 to spare OBD pins (all open by default)
 for jp, a, b in [('JP4', 'CAN2_H', 'OBD_P3'), ('JP5', 'CAN2_L', 'OBD_P11'), ('JP6', 'CAN3_H', 'OBD_P12'), ('JP7', 'CAN3_L', 'OBD_P13')]:
-    part(jp, 'Jumper:SolderJumper_2_Open', jp + ' ' + a, 'Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm', {1: a, 2: b})
+    part(jp, 'Jumper:Jumper_2_Open', jp + ' ' + a, 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {1: a, 2: b})
 # 6x M3 mounting holes (plated, GND): two either side of the OBD plug, two mid-board, two near the top end
 for i in range(1, 7):
     part('H%d' % i, 'Mechanical:MountingHole_Pad', 'M3', 'MountingHole:MountingHole_3.2mm_M3_Pad_Via', {1: 'GND'})

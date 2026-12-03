@@ -5,9 +5,19 @@ import math
 OX, OY, W, LEN = 100.0, 50.0, 61.0, 120.0
 PCB = os.path.join(PROJ, 'OVMS-Lite.kicad_pcb')
 # ref: (anchor ref, anchor pad, preferred sides)
-TARGET = {'C64': ('U16', '62', 'BF'), 'D19': ('U16', '38', 'BF'), 'TP1': ('U16', '85', 'FB'), 'TP2': ('U16', '15', 'BF'),
+TARGET = {'C6': ('R8', '2', 'BF'), 'C64': ('U16', '62', 'BF'), 'D19': ('U16', '38', 'BF'), 'TP1': ('U16', '85', 'FB'), 'TP2': ('U16', '15', 'BF'),
           'R95': ('J1', '2', 'BF'), 'R96': ('J1', '2', 'BF'), 'C65': ('J1', '2', 'BF'), 'JP9': ('J1', '2', 'FB'),
           'Q7': ('U1', '3', 'FB'), 'R103': ('U1', '3', 'FB'), 'R104': ('U1', '3', 'FB'), 'JP10': ('U1', '3', 'FB'), 'U20': ('U1', '3', 'FB'), 'C69': ('U1', '3', 'FB'), 'R100': ('U1', '3', 'FB'), 'R99': ('U1', '3', 'FB'), 'R101': ('U1', '3', 'FB'), 'R102': ('U1', '3', 'FB'), 'C68': ('U1', '3', 'FB'), 'U19': ('U1', '3', 'FB'), 'C66': ('U1', '3', 'FB'), 'C67': ('U1', '3', 'FB'), 'R97': ('U1', '3', 'FB'), 'R98': ('U1', '3', 'FB'), 'RV1': ('U1', '3', 'F'), 'TP3': ('U1', '3', 'F')}
+# 2.54 mm jumper headers (since 2026-12-03): re-placed on top, near where each solder jumper used to be
+import json as _json
+_jp = os.path.join(PROJ, 'tools', 'jp_positions.json')
+if os.path.exists(_jp):
+    for _r, (_x, _y, _s) in _json.load(open(_jp)).items():
+        TARGET[_r] = ('XY', (_x, _y), 'F')
+# jumpers that found no copper-free spot: group them just above the OBD plug (ALLOW_CLASH=1, then strip + re-route)
+if os.environ.get('JP_GROUP'):
+    for _r in os.environ['JP_GROUP'].split(','):
+        TARGET[_r] = ('XY', (OX + 44.0, OY + 104.0), 'F')
 # exact placements (board-local mm, rot, side) for parts that must sit at a defined spot
 FIXEDPOS = {'J9': (30.5, 118.0, 0, 'F')}     # OBD rear face 2.0 mm inside the bottom edge; shroud overhangs
 
@@ -35,14 +45,14 @@ def is_tht(fp):
     return any(p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH) for p in fp.Pads())
 
 
-def occupied(side, me=None):
+def occupied(side, me=None, both=False):
     out = []
     for f in board.GetFootprints():
         if me is not None and f.GetReference() == me:
             continue
         if f.GetReference() in PENDING:          # not yet placed (still at the origin)
             continue
-        if is_tht(f) or (f.IsFlipped() == (side == 'B')):
+        if both or is_tht(f) or (f.IsFlipped() == (side == 'B')):
             out.append(crt(f, 0.0))
     return out
 
@@ -60,7 +70,7 @@ TRACKS = list(board.Tracks())
 def copper_clash(fp, clr=0.25):
     """any existing track/via of another net within clr of one of fp's pads (on the pad's copper layers)"""
     for p in fp.Pads():
-        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        for layer in (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):   # In1 = GND plane (zone only)
             if not p.IsOnLayer(layer):
                 continue
             ps = p.GetEffectiveShape(layer)
@@ -102,8 +112,11 @@ for c in comps:
         print('placed %s at fixed (%.2f, %.2f) rot %d side %s' % (ref, x, y, rot, side))
         continue
     aref, apad, sides = TARGET[ref]
-    ap = [p for p in fps[aref].Pads() if p.GetNumber() == apad][0].GetPosition()
-    tx, ty = pcbnew.ToMM(ap.x), pcbnew.ToMM(ap.y)
+    if aref == 'XY':                       # anchor = absolute board coordinates (mm), e.g. a removed part's old spot
+        tx, ty = apad
+    else:
+        ap = [p for p in fps[aref].Pads() if p.GetNumber() == apad][0].GetPosition()
+        tx, ty = pcbnew.ToMM(ap.x), pcbnew.ToMM(ap.y)
     done = False
     for rad in [i * 0.25 for i in range(0, 80)]:
         n = max(1, int(2 * math.pi * rad / 0.3))
@@ -118,9 +131,9 @@ for c in comps:
                     r = crt(fp, 0.25)
                     if r[0] < OX + 0.5 or r[1] < OY + 0.5 or r[2] > OX + W - 0.5 or r[3] > OY + LEN - 0.5:
                         continue
-                    if any(ov(r, o) for o in occupied(side, me=ref)):
+                    if any(ov(r, o) for o in occupied(side, me=ref, both=is_tht(fp))):
                         continue
-                    if copper_clash(fp):
+                    if not os.environ.get('ALLOW_CLASH') and copper_clash(fp):
                         continue
                     done = True
                     print('placed %s on %s at (%.2f, %.2f) rot %d, %.1f mm from %s.%s' % (ref, side, x - OX, y - OY, rot, rad, aref, apad))

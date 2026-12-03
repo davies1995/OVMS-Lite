@@ -8,7 +8,7 @@ import re, math
 from pcb_common import *
 OX, OY, W, LEN = 100.0, 50.0, 61.0, 120.0
 PCB = os.path.join(PROJ, 'OVMS-Lite.kicad_pcb')
-HIDE = re.compile(r'^(R|C|L|Q|JP|TH|FB)\d+$|^D(1|2|3|4|7|10|11|12|14|15|17|18|19)$')
+HIDE = re.compile(r'^(R|C|L|Q|TH|FB)\d+$|^D(1|2|3|4|7|10|11|12|14|15|17|18|19)$')
 board = pcbnew.LoadBoard(PCB)
 
 for t in board.Tracks():

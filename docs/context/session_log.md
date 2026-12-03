@@ -127,3 +127,17 @@ python tools\drc_summary.py drc.json
   - SW3 is sourced as the PCM12SMTR.
   - LEDs: green → Everlight yellow-green (Vf about 2 V, because the PWR LED runs from 3.3 V via 4.7k).
 - **Checks:** DRC 0, parity 0, ERC 0, verify_fw 43/43, verify_v33 64/64.
+
+## 2026-12-03 — jumper headers, C6 fix, fab refresh
+
+- **JP1–JP10:** solder pads → 2.54 mm 1x2 headers (Jumper:Jumper_2_Open symbol, PinHeader_1x02_P2.54mm_Vertical, XFCN PZ254V-11-02P C492401).
+  - Placed on top: JP1–JP6 in a row above J9, JP7 beside J9, JP8/JP9/JP10 near their circuits.
+  - 10 loose XKB X2541-A1NIB shunts (C2938578) are on the BOM as an EXTRA line (`bom_sources.EXTRA`). All jumpers ship open.
+- **Placement tooling:** through-hole parts on a routed board rarely find a copper-free spot.
+  - New: `add_parts.py` options ALLOW_CLASH=1 and JP_GROUP=..., then `strip_for_change --clear-fp`, then re-route.
+  - New: `purge_drc.py` loops deletion of dangling and edge-violating copper. `jp_order.py` orders the group left to right.
+- **C6 (TPS54360 comp cap) defect fixed:** it was about 80 mm from U1 (auto-packer); now 1.8 mm from R8, and BUCK_CC is 2.1 mm.
+- **Silkscreen:** `silk_tidy` no longer hides JP refs.
+- **Results:** DRC 0 violations / 0 warnings / 0 unconnected, parity 0, ERC 0, verify_fw 43/43, verify_v33 64/64, SIM7600 OK.
+- **Fab:** 219 parts, 100 lines plus the shunt line.
+- **J9:** the user's Amazon right-angle J1962M plug photo matches the footprint orientation (16 at +x, the 9–16 row further back). Docs stay on the Jiatel CR-PG001.

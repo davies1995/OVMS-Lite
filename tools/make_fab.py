@@ -12,7 +12,7 @@ import design
 PCB = os.path.join(PROJ, 'OVMS-Lite.kicad_pcb')
 OUT = os.path.join(PROJ, 'fab')
 CLI = r'C:\Program Files\KiCad\10.0\bin\kicad-cli.exe'
-FEATURE = ('JP', 'TP', 'H')
+FEATURE = ('TP', 'H')            # JP* are 2.54 mm pin headers since 2026-12-03 -> real BOM parts
 
 os.makedirs(OUT, exist_ok=True)
 board = pcbnew.LoadBoard(PCB)
@@ -58,9 +58,10 @@ for fp in fitted:
     ref = fp.GetReference(); c = src[ref]; f = c['fields']
     fpname = c['fp'].split(':')[1]
     tht = bool(fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE)
-    key = (c['value'], fpname, f.get('MPN', ''), f.get('LCSC', ''))
+    value = 'Jumper header 2.54 mm 1x2 (JP1-JP10)' if fpname.startswith('PinHeader_1x02_P2.54mm') else c['value']
+    key = (value, fpname, f.get('MPN', ''), f.get('LCSC', ''))
     if key not in lines:
-        lines[key] = dict(refs=[], value=c['value'], package=pkg(fpname), type='THT' if tht else 'SMD',
+        lines[key] = dict(refs=[], value=value, package=pkg(fpname), type='THT' if tht else 'SMD',
                           mfr=f.get('MFR', ''), mpn=f.get('MPN', ''), lcsc=f.get('LCSC', ''), note=f.get('Note', ''),
                           side=set())
     lines[key]['refs'].append(ref)
@@ -71,6 +72,9 @@ with open(os.path.join(OUT, 'OVMS-Lite_BOM.csv'), 'w', newline='', encoding='utf
     for i, L in enumerate(lines.values(), 1):
         w.writerow([i, len(L['refs']), ','.join(L['refs']), L['value'], L['package'], L['type'], '/'.join(sorted(L['side'])),
                     L['mfr'], L['mpn'], L['lcsc'], L['note']])
+    import bom_sources
+    for j, X in enumerate(bom_sources.EXTRA, len(lines) + 1):
+        w.writerow([j, X['qty'], X['refs'], X['value'], X['package'], X['type'], '-', X['mfr'], X['mpn'], X['lcsc'], X['note']])
 
 # ---- Gerbers + drill
 gdir = os.path.join(OUT, 'gerbers')

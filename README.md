@@ -20,8 +20,20 @@ vehicle OVMS supports.
 - **SIMCom SIM7600G-H**: LTE Cat-4 + GNSS. MAIN / AUX / GNSS on U.FL, active-GNSS antenna bias, nano-SIM.
 - **3 CAN buses**, wired exactly as OVMS v3.3:
   - CAN1: ESP32 TWAI + SN65HVD233, on OBD pins 6/14.
-  - CAN2 and CAN3: MCP2515 @16 MHz + SN65HVD233. They can be routed to OBD pins 3/11 and 12/13 by solder jumpers (open by default).
-  - 120 Ω terminations on solder jumpers (open by default). NUP2105L ESD on each bus.
+  - CAN2 and CAN3: MCP2515 @16 MHz + SN65HVD233. They can be routed to OBD pins 3/11 and 12/13 by jumper headers (open by default).
+  - 120 Ω terminations on jumper headers (open by default), as on v3.3 (R35–R37 / J4–J6). NUP2105L ESD on each bus.
+- **All configuration jumpers are 2.54 mm pin headers** with removable shunts. Ten long-handle shunts ship loose with the boards, and every jumper ships **open**:
+
+  | Jumper | Fit a shunt to… | Default |
+  |---|---|---|
+  | JP1 / JP2 / JP3 | terminate CAN1 / CAN2 / CAN3 with 120 Ω (bench or end-of-bus only, **never in a car**) | open |
+  | JP4 / JP5 | connect CAN2 H / L to OBD pins 3 / 11 | open |
+  | JP6 / JP7 | connect CAN3 H / L to OBD pins 12 / 13 | open |
+  | JP8 | run the fan output always on | open |
+  | JP9 | connect the (unfitted) Li-Po sense divider to EXP_1 | open |
+  | JP10 | disable the car-battery cut-off (fit when running without a Li-Po) | open |
+
+  Leave every jumper open for the Smart 453, which uses CAN1 on OBD pins 6/14.
 - **Hardware READ-ONLY / READ-WRITE slide switch** on the board edge:
   - Slide toward the **R/O** legend for read-only, toward **R/W** for read-write. The legends follow the C&K PCM12 datasheet: the slider at the pin-1 end closes 1–2 (+3V3), at the pin-3 end closes 2–3 (GND).
   - In read-only, 74LVC1G32 OR gates force every transceiver's `Rs` pin high. That's the same receive-only standby the firmware uses for listen mode, so nothing can transmit (not even ACK bits), whatever the firmware does.
@@ -38,12 +50,12 @@ vehicle OVMS supports.
   - The firmware still reads and reports the car battery voltage the whole time: the ADC divider is upstream of the cut-off.
   - **Set with the 11-turn trimmer RV1:** with the car healthy, measure test point **TP3 "CUT SET"** to GND. **Cut-off voltage = 10.1 × TP3**; for example, 1.090 V means switch to the Li-Po below 11.0 V.
   - Range is about 9.9–13.9 V. The board returns to car power about 0.6 V above the cut-off (hysteresis).
-  - **Bridge JP10** to disable the cut-off (needed if you run without a Li-Po, otherwise the board restarts in a loop when the car is below the set point).
+  - **Fit a shunt on JP10** to disable the cut-off (needed if you run without a Li-Po, otherwise the board restarts in a loop when the car is below the set point).
   - The TPS54360's own UVLO (stop 6.25 V) stays as a backstop.
 - **microSD** (1-bit SDMMC, same pins as v3.3) and **USB-C console/programming** (CP2102N with DTR/RTS auto-reset) side by side on the left edge.
 - **Optional 3.7 V fan output**, normally unused: JST-XH 2-pin header, P-FET switch, off by default.
   - `egpio output 6 0` turns it on and `egpio output 6 1` turns it off.
-  - Bridging solder jumper JP8 makes it always-on.
+  - A shunt on JP8 makes it always-on.
 - **6 × M3 mounting holes** (plated, GND), two either side of the OBD plug.
 
 ## Block diagram
@@ -142,8 +154,9 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 
 1. **OBD-II connector:** J9 is the **Jiatel CR-PG001** right-angle male J1962 (PCB-mount, 2 × 8 tails at 4.00 mm pitch, rows 3.00 mm apart, Ø1.35 mm holes), built from its drawing rev C. The plug shroud overhangs the board edge by design. **Before soldering, check with a meter that the outer-row tail at the +x end is pin 16 (+12 V)** and the inner-row tail beside it is pin 8.
 2. **BOM / CPL / Gerbers for PCBWay are in [`fab/`](fab/)** (regenerate with `tools/make_fab.py`): `OVMS-Lite_BOM.csv`, `OVMS-Lite_CPL.csv`, `OVMS-Lite_gerbers.zip`.
-   - 209 placed parts in 99 BOM lines: 84 on the top side and 125 on the bottom, so the order is **double-sided assembly**.
-   - **95 lines have LCSC numbers.** Each one was checked against the LCSC catalogue on 2026-12-03: the manufacturer part, package and ratings all match. The sourcing table is `tools/bom_sources.py`.
+   - 219 placed parts in 100 BOM lines, plus one loose line of 10 jumper shunts. 94 parts are on the top side and 125 on the bottom, so the order is **double-sided assembly**.
+   - **Through-hole parts:** J9 (OBD plug), J11 (fan header) and the ten jumper headers JP1–JP10.
+   - **96 lines have LCSC numbers, plus the loose shunts.** Each one was checked against the LCSC catalogue on 2026-12-03: the manufacturer part, package and ratings all match. The sourcing table is `tools/bom_sources.py`.
    - **Not on LCSC (PCBWay sources or you consign):** SIM7600G-H LCC module (not the -PCIE card), MAX7317AEE+T, GCT SIM8060-6-0-14-00 nano-SIM holder, and the Jiatel CR-PG001 OBD plug (through-hole).
    - **Low LCSC stock:** Bourns SRP7028A-8R2M (L1). The alternate is listed in the BOM notes.
    - **Substitutions forced by stock:**
@@ -152,13 +165,13 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
      - C42/C43 are 150 µF **10 V** tantalum (better derating than 6.3 V).
      - SW3 is the C&K PCM12SMTR, which is in stock (the EG1215AA is the alternate).
      - L2 is the Sunlord WPN4020H1R0MT (4×4 mm).
-   - The excluded items are solder jumpers, test pads, mounting holes, and the DNP parts J1, J6, C52–C55, R95, R96 and C65.
+   - The excluded items are test pads, mounting holes, and the DNP parts J1, J6, C52–C55, R95, R96 and C65.
    - **CPL coordinates** are in mm from the board's lower-left corner, with +Y up and KiCad rotation. Ask PCBWay to check polarity and rotation against the silkscreen and Gerbers, as they normally do.
 3. ~~TPS54360 compensation~~ **done (2026-12-03).** The 12 V → 5 V stage now uses the values from TI's own datasheet design example (SLVSBB4G §8.2: 8.5–60 V in, 5 V / 3.5 A, 600 kHz), which is the same power stage: 8.2 µH, 13.0 k / 6.8 nF / 39 pF, UVLO 523 k / 84.5 k (start 8 V, stop 6.25 V). Loop model (`tools/tps54360_loop.py`): phase margin ≥ 69°, crossover 14–35 kHz over 0.1–3 A load, 40–100 µF output capacitance and the unknown slope-compensation Q.
    *Slide switch:* ~~PCM12SMTR obsolete~~ **resolved.** SW3 is now the in-production **E-Switch EG1215AA**, with the C&K PCM12SMTR (EOL) as the approved alternate. Both use the same land pattern (verified against both datasheets within 0.05 mm) and the same switching direction (slider at the pin-1 end closes 1–2 = R/O). No layout change.
 4. Check the battery pack polarity against the JST-PH socket (pin 1 = +, marked on the silkscreen).
 5. Check the fit at the car's OBD socket: the board protrudes about 120 mm.
-6. Set the car-battery cut-off (RV1, read at TP3: 10.1 × TP3 = cut-off volts) before leaving it in the car. With no Li-Po fitted, bridge JP10.
+6. Set the car-battery cut-off (RV1, read at TP3: 10.1 × TP3 = cut-off volts) before leaving it in the car. With no Li-Po fitted, fit a shunt on JP10.
 7. **TPS62130 (modem supply) filter, fixed 2026-12-03:** 1.0 µH (Coilcraft XAL4020-102ME), FSW tied to GND (2.5 MHz), 2 × 150 µF tantalum + 2 × 22 µF ceramic, about 324 µF effective. That puts the LC corner at about 8.8 kHz, inside TI's stable region (SLVA463 Table 1: ≥ ~7 kHz), while still meeting SIMCom's ≥ 300 µF bulk. The previous 2.2 µH with ~464 µF (about 5 kHz) was in TI's unstable region.
 
 ## Using it in a car

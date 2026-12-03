@@ -110,8 +110,15 @@ S = {
     ('USB-C', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12'): ('C165948', 'Korean Hroparts', 'TYPE-C-31-M-12', ''),
     ('BATTERY 1S (JST-PH)', 'JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal'): ('C295747', 'JST', 'S2B-PH-SM4-TB(LF)(SN)', 'pin 1 = +'),
     ('FAN 3.7V (JST XH)', 'JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical'): ('C158012', 'JST', 'B2B-XH-A(LF)(SN)', 'THT'),
+    ('*', 'PinHeader_1x02_P2.54mm_Vertical'): ('C492401', 'XFCN', 'PZ254V-11-02P', '2.54 mm 1x2 jumper header, THT; jumpers are OPEN by default (shunts supplied loose, see extra line)'),
     ('OBD2 MALE (J1962)', 'OBD2_Male_J1962_RA_Jiatel_CR-PG001'): ('', 'Jiatel', 'CR-PG001', 'THT, not on LCSC: PCBWay to source from Jiatel or consign. Meter-check pin 16 = outer row, +x end.'),
 }
+
+# BOM-only lines (no footprint / no placement): loose items PCBWay packs with the boards
+EXTRA = [
+    dict(qty=10, refs='(loose, for JP1-JP10)', value='Jumper shunt 2.54 mm 1x2, long handle', package='P=2.54mm', type='Loose',
+         mfr='XKB Connection', mpn='X2541-A1NIB', lcsc='C2938578', note='Do NOT fit - supply loose in the bag with the boards. All jumpers ship open.'),
+]
 
 PKGS = ('0402', '0603', '0805', '1206', '1210', '1812')
 
@@ -131,6 +138,8 @@ def apply(components):
         if c['lib'].startswith('power:') or not c['fp'] or f.get('DNP') == 'yes':
             continue
         key = (c['value'], pkg_of(c['fp']))
+        if key not in S:
+            key = ('*', pkg_of(c['fp']))
         if key not in S:
             missing.append((c['ref'],) + key)
             continue

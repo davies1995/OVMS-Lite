@@ -12,7 +12,7 @@ Automated checks were run on the exported netlist:
 | 1 | Runs **stock OVMS firmware** with identical firmware-visible interfaces | PASS | Checks cover SPI (18/19/23), CAN2 CS5/INT34, CAN3 CS27/INT35, MAX7317 CS21 + 74AHC1G125 MISO gate, SD 14/15/2/CD39, TWAI 25/26, modem UART 13/4 via TXS0104E, MAX7317 P0 PWRKEY, P2 CAN1 Rs, P3 DTR, P0–P3 10K pull-ups, MCP2515 RXnBF→Rs, ADC GPIO36 500K/100K (factor 195.7), IO0+IO2 tie + boot button, CP2102N auto-reset, GPIO12/16/17 free |
 | 2 | ESP32 with **PSRAM, 16 MB flash** | PASS | ESP32-WROVER-E-N16R8 (stock sdkconfig: 16MB, SPIRAM on). Land pattern from Espressif datasheet v2.4 Fig 15 |
 | 3 | Plugs **directly into OBD-II** (male) | PARTIAL | Pinout correct (16 = +12V, 4/5 = GND, 6/14 = CAN1). **Footprint is a placeholder** until the real connector's drawing is supplied |
-| 4 | Target Smart 453, usable on other cars | PASS | smarteq uses CAN1 @500k (OBD 6/14). CAN2/CAN3 can be routed to OBD 3/11 and 12/13 by solder jumpers (open). 120R terminations are on jumpers, open by default |
+| 4 | Target Smart 453, usable on other cars | PASS | smarteq uses CAN1 @500k (OBD 6/14). CAN2/CAN3 can be routed to OBD 3/11 and 12/13 by 2.54 mm jumper headers (open). 120R terminations on jumper headers, open by default (v3.3: R35–R37 on headers J4–J6) |
 | 5 | 3 CAN buses | PASS | CAN1 TWAI + SN65HVD233; CAN2/3 MCP2515 16 MHz + SN65HVD233, as v3.3. NUP2105L ESD on each bus |
 | 6 | SIM7600G-H LTE + GNSS | PASS | Verified 135-pad footprint; VBAT 3.94 V buck (3 A, 1.0 µH, 2.5 MHz) + ~324 µF effective bulk (datasheet ≥300 µF; LC corner 8.8 kHz, TI-stable); MAIN/AUX/GNSS on U.FL; active-GNSS bias as v3.3; nano-SIM with 22R + ESD; FLIGHTMODE pulled high; BOOT_CFG0 floating |
 | 7 | Wi-Fi/BT | PASS | WROVER-E PCB antenna flush with the board end; copper keep-out on all layers; no holes or metal near it |
@@ -89,3 +89,8 @@ Automated checks were run on the exported netlist:
 F1 is the LUTE 1812L110/48QR: 1.1 A hold, **48 V** maximum. No 1812 PTC with 1.1 A hold and a 60 V rating is in LCSC stock, and the 60 V 1812 parts only reach 0.5 A hold, which would trip in a hot car while the modem transmits and the Li-Po charges.
 
 The SMBJ33CA starts conducting at 36.7 V and clamps at about 53 V at full pulse current. A PTC is only stressed at its rated voltage once it has tripped, and a centrally suppressed load dump in a modern car stays below about 35–40 V, so the risk is low. For a fully 60 V-rated input, change the footprint to a larger (2920-size) PTC with 1.1 A hold and a 60 V rating.
+
+## Jumper headers and C6 placement (2026-12-03)
+
+- **JP1–JP10 changed from solder pads to 2.54 mm 1×2 pin headers** (XFCN PZ254V-11-02P) at the user's request. Ten long-handle shunts (XKB X2541-A1NIB) are supplied loose and all jumpers ship open. JP1–JP6 sit in a row above the OBD plug; JP7 is beside it; JP8, JP9 and JP10 are near the fan header, the expansion header and RV1.
+- **Pre-existing defect fixed:** C6, the TPS54360 type-II compensation capacitor on BUCK_CC, had been placed about 80 mm from U1 by the original auto-packer, with a long inner-layer trace on a high-impedance node. It is now 1.8 mm from R8, next to U1, and BUCK_CC is re-routed short.
