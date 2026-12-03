@@ -4686,7 +4686,7 @@
 				)
 			)
 		)
-		(property "Value" "READ-ONLY / R-W"
+		(property "Value" "EG1215AA R/O-R/W"
 			(at 0 4.25 270)
 			(layer "F.Fab")
 			(uuid "0cdea6e8-0071-47bc-9248-4d2107caf52c")
@@ -4723,7 +4723,7 @@
 				)
 			)
 		)
-		(property "MPN" "READ-ONLY / R-W"
+		(property "MPN" "E-Switch EG1215AA (alt: C&K PCM12SMTR)"
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)

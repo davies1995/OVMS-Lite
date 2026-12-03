@@ -58,7 +58,12 @@ Automated checks were run on the exported netlist:
 1. Real OBD-II male connector drawing → replace the placeholder footprint (pin positions, pegs, board-edge offset).
 2. LCSC/MPN for every line, then BOM + CPL for PCBWay.
 3. ~~TPS54360 compensation~~: done, see above. Still worth confirming the TPS62130 FSW tie (it works at either 1.25 or 2.5 MHz with 2.2 µH).
-3a. **Slide switch SW3:** the legends now match the datasheet direction (slider at pin 1 / +3V3 = R/O; at pin 3 / GND = R/W). The C&K PCM12SMTR is **obsolete / last-time-buy** (DigiKey LTB 2026-05-08). Confirm availability, or pick a pin-compatible substitute and re-check its pin-1 direction.
+3a. **Slide switch SW3: resolved (2026-12-03).** The legends match the datasheet direction (slider at pin 1 / +3V3 = R/O; at pin 3 / GND = R/W).
+   - The C&K PCM12SMTR is obsolete / last-time-buy (DigiKey LTB 2026-05-08). The primary part is now the **E-Switch EG1215AA** (in production); the PCM12SMTR is the alternate.
+   - EG1215 datasheet layout: signal pads 0.70×1.50 at −2.25 / +0.75 / +2.25, y −1.75; locating holes Ø0.90 at ±1.50; mounting pads 1.00×0.80 at ±3.65, ±1.05. KiCad `SW_SPDT_PCM12` matches within 0.05 mm, so there is no footprint change.
+   - Switching: POS.1 (slider at the pin-1 end) closes 1–2, the same as the PCM12.
+   - Ratings: 25 mA @ 24 VDC against < 2 mA in this circuit. Operating range −20…70 °C (storage −40…85 °C). The PCM12 is rated −40…85 °C operating.
+   - LCSC stock for EG1215AA is low (C3664642). Check PCBWay's sourcing; if needed, fit the PCM12SMTR (LCSC C221841) on the same footprint.
 4. Route, then DRC, then Gerbers.
 5. Firmware settings when the board runs on battery: the 12 V reading drops to 0 when the car's 12 V is gone, so check the `power` / 12 V alert settings.
 6. Size: 120 mm protruding from the OBD socket. Check knee clearance at the Smart 453 OBD location.

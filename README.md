@@ -132,7 +132,7 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 1. **OBD-II connector footprint is a PLACEHOLDER.** The pinout is right, but the land pattern must be replaced with the drawing of the actual PCB-mount male J1962 connector you buy, then the bottom strip re-placed and re-routed.
 2. LCSC part numbers + BOM/CPL for PCBWay. The values and MPNs are in the schematic; LCSC numbers are not filled yet.
 3. ~~TPS54360 compensation~~ **done (2026-12-03).** The 12 V → 5 V stage now uses the values from TI's own datasheet design example (SLVSBB4G §8.2: 8.5–60 V in, 5 V / 3.5 A, 600 kHz), which is the same power stage: 8.2 µH, 13.0 k / 6.8 nF / 39 pF, UVLO 523 k / 84.5 k (start 8 V, stop 6.25 V). Loop model (`tools/tps54360_loop.py`): phase margin ≥ 69°, crossover 14–35 kHz over 0.1–3 A load, 40–100 µF output capacitance and the unknown slope-compensation Q.
-   *Slide switch:* the C&K **PCM12SMTR is obsolete / last-time-buy**. Confirm stock at PCBWay or choose a pin-compatible SPDT (pin 1 = R/O end, pin 3 = R/W end; see the silkscreen).
+   *Slide switch:* ~~PCM12SMTR obsolete~~ **resolved.** SW3 is now the in-production **E-Switch EG1215AA**, with the C&K PCM12SMTR (EOL) as the approved alternate. Both use the same land pattern (verified against both datasheets within 0.05 mm) and the same switching direction (slider at the pin-1 end closes 1–2 = R/O). No layout change.
 4. Check the battery pack polarity against the JST-PH socket (pin 1 = +, marked on the silkscreen).
 5. Check the fit at the car's OBD socket: the board protrudes about 120 mm.
 

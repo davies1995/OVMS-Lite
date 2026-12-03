@@ -41,6 +41,6 @@ Pull-ups 10 k on CS, P0–P3 (as v3.3).
 1. **OBD-II male connector footprint is a placeholder.** Get the purchased connector's drawing, make the footprint, then re-place and re-route the bottom strip.
 2. LCSC numbers + BOM/CPL for PCBWay. The LCSC numbers in design.py are unverified and ignored; download the JLCPCB DB or check LCSC.
 3. ~~TPS54360 compensation~~: done 2026-12-03. TI SLVSBB4G example values are adopted (8.2 µH, 13.0 k / 6.8 nF / 39 pF, UVLO 523 k / 84.5 k); PM ≥ 69° (`tools/tps54360_loop.py`). Still open: confirm the TPS62130 FSW tie.
-3a. SW3 C&K PCM12SMTR is obsolete / LTB. Check stock or substitute. The legends follow the datasheet: slider at the pin-1 (+3V3) end = R/O, at the pin-3 (GND) end = R/W. They are placed by `silk_tidy.py` (R/O) and `sw3_rw_label.py` (R/W, fixed spot).
+3a. SW3 is resolved: **E-Switch EG1215AA** (primary), with C&K PCM12SMTR (EOL) as alternate. Same footprint (`SW_SPDT_PCM12`, checked against both datasheets) and same direction. Note: EG1215 operating range is −20…70 °C; LCSC stock is low, but the PCM12 is a fallback on the same pads. The legends follow the datasheet: slider at the pin-1 (+3V3) end = R/O, at the pin-3 (GND) end = R/W. They are placed by `silk_tidy.py` (R/O) and `sw3_rw_label.py` (R/W, fixed spot).
 4. Battery polarity, mechanical fit at the Smart's OBD socket (board is 120 mm long), sleep-current measurement.
 5. Firmware: on battery the 12 V reading drops to 0. Review the 12 V alert and power settings. Keep the switch in READ-ONLY on the Smart (HV contactor counter warning).

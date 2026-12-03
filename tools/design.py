@@ -188,7 +188,12 @@ part('J1', 'Connector_Generic:Conn_01x09', 'EXPANSION', 'Connector_PinHeader_2.5
 # =====================================================================================
 sheet('CAN')
 # read-only switch: RO high = read-only (default via pull-up). OR gate forces each transceiver Rs high
-part('SW3', 'Switch:SW_SPDT', 'READ-ONLY / R-W', 'Button_Switch_SMD:SW_SPDT_PCM12', {1: '+3V3', 2: 'CAN_RO', 3: 'GND'}, LCSC='C221841')
+# SW3: E-Switch EG1215AA (in production) on the PCM12 land pattern; C&K PCM12SMTR (EOL / last-time-buy) is the
+# approved alternate. Both datasheets: slider at the pin-1 end closes 1-2, at the pin-3 end closes 2-3.
+# EG1215 layout (pads 0.70x1.50 @ -2.25/+0.75/+2.25, holes D0.90 @ +-1.50, mount pads 1.0x0.8 @ +-3.65/+-1.05)
+# matches KiCad SW_SPDT_PCM12 within 0.05 mm. Contact rating 25 mA @ 24 V (load here < 2 mA).
+part('SW3', 'Switch:SW_SPDT', 'EG1215AA R/O-R/W', 'Button_Switch_SMD:SW_SPDT_PCM12', {1: '+3V3', 2: 'CAN_RO', 3: 'GND'},
+     MPN='E-Switch EG1215AA (alt: C&K PCM12SMTR)')
 R('R29', '100K', '+3V3', 'CAN_RO', LCSC='C25803')
 R('R30', '10K', 'CAN_RO', 'EGPIO_8', LCSC='C25804')     # firmware can read switch: egpio input 9
 LED('D9', 'AMBER R/O', 'CAN_RO', 'RO_LED_K', LCSC='C72038')

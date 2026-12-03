@@ -64,7 +64,7 @@ A condensed record of how rev A was produced, the decisions taken, and the probl
 ## 5a. 2026-12-03 follow-up
 - **TPS54360:** the datasheet design example (SLVSBB4G §8.2) is this exact stage. Rev A's compensation (31.6 k / 4.7 nF / 47 pF) gave crossover up to 73 kHz and 34° worst-case PM. Switched to TI's 13.0 k / 6.8 nF / 39 pF, 8.2 µH and UVLO 523 k / 84.5 k, which gives PM ≥ 69° (`tools/tps54360_loop.py`). Value-only changes, no re-route.
 - **SW3 direction:** from the C&K PCM12 datasheet (supplied by the owner), POS.1 = slider at the terminal-1 end closes 1–2 and POS.2 = slider at the terminal-3 end closes 2–3. Pin 1 is +3V3, so the R/O legend goes at the pin-1 end and R/W at the pin-3 end. The R/W spot above H5 is tight, so `tools/sw3_rw_label.py` places it at a fixed spot verified by DRC. Run it after `silk_tidy.py`. The amber LED's label is now "R/O ON".
-- PCM12SMTR is obsolete / LTB.
+- PCM12SMTR is obsolete / LTB, so SW3 was changed to the **E-Switch EG1215AA** with the PCM12 as alternate. The EG1215 datasheet land pattern equals KiCad `SW_SPDT_PCM12` within 0.05 mm and has the same POS.1 = 1–2 direction, so there was no layout change. Trade-off: operating range −20…70 °C (PCM12: −40…85 °C).
 
 ## 6. Deviations from OVMS v3.3 (intentional)
 - Merged mainboard + modem; direct OBD-II plug (placeholder footprint); no SW_12V/BTS452R.
