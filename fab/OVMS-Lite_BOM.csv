@@ -99,4 +99,3 @@ Item,Qty,Designator,Value / Description,Package,Type,Side,Manufacturer,Mfr Part 
 98,1,U19,REF3025 2.5V,SOT-23,SMD,Top,Texas Instruments,REF3025AIDBZR,C11334,
 99,1,U20,TLV7031DBV,SOT-23-5,SMD,Top,Texas Instruments,TLV7031DBVR,C2869832,
 100,2,"Y1,Y2",16MHz,Crystal_SMD_3225-4Pin_3.2x2.5mm,SMD,Top,YXC,X322516MOB4SI,C12668,12 pF load
-101,10,"(loose, for JP1-JP10)","Jumper shunt 2.54 mm 1x2, long handle",P=2.54mm,Loose,-,XKB Connection,X2541-A1NIB,C2938578,Do NOT fit - supply loose in the bag with the boards. All jumpers ship open.

@@ -72,9 +72,15 @@ with open(os.path.join(OUT, 'OVMS-Lite_BOM.csv'), 'w', newline='', encoding='utf
     for i, L in enumerate(lines.values(), 1):
         w.writerow([i, len(L['refs']), ','.join(L['refs']), L['value'], L['package'], L['type'], '/'.join(sorted(L['side'])),
                     L['mfr'], L['mpn'], L['lcsc'], L['note']])
-    import bom_sources
-    for j, X in enumerate(bom_sources.EXTRA, len(lines) + 1):
-        w.writerow([j, X['qty'], X['refs'], X['value'], X['package'], X['type'], '-', X['mfr'], X['mpn'], X['lcsc'], X['note']])
+
+# loose items (no designator / no placement) go in a separate file: PCBWay's uploader rejects BOM rows whose
+# designators are not in the CPL. Add them to the order as a remark / extra purchase.
+import bom_sources
+with open(os.path.join(OUT, 'OVMS-Lite_loose_items.csv'), 'w', newline='', encoding='utf-8') as fh:
+    w = csv.writer(fh)
+    w.writerow(['Qty per board', 'Description', 'Manufacturer', 'Mfr Part #', 'LCSC #', 'Notes'])
+    for X in bom_sources.EXTRA:
+        w.writerow([X['qty'], X['value'], X['mfr'], X['mpn'], X['lcsc'], X['note']])
 
 # ---- Gerbers + drill
 gdir = os.path.join(OUT, 'gerbers')

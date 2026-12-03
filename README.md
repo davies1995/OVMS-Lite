@@ -186,10 +186,11 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 ## Before ordering
 
 1. **OBD-II connector:** J9 is the **Jiatel CR-PG001** right-angle male J1962 (PCB-mount, 2 × 8 tails at 4.00 mm pitch, rows 3.00 mm apart, Ø1.35 mm holes), built from its drawing rev C. The plug shroud overhangs the board edge by design. **Before soldering, check with a meter that the outer-row tail at the +x end is pin 16 (+12 V)** and the inner-row tail beside it is pin 8.
-2. **BOM / CPL / Gerbers for PCBWay are in [`fab/`](fab/)** (regenerate with `tools/make_fab.py`): `OVMS-Lite_BOM.csv`, `OVMS-Lite_CPL.csv`, `OVMS-Lite_gerbers.zip`.
-   - 219 placed parts in 100 BOM lines, plus one loose line of 10 jumper shunts. 94 parts are on the top side and 125 on the bottom, so the order is **double-sided assembly**.
+2. **BOM / CPL / Gerbers for PCBWay are in [`fab/`](fab/)** (regenerate with `tools/make_fab.py`): `OVMS-Lite_BOM.csv`, `OVMS-Lite_CPL.csv`, `OVMS-Lite_gerbers.zip`, plus `OVMS-Lite_loose_items.csv` (not uploaded; see below).
+   - **Jumper shunts:** these are listed separately in `fab/OVMS-Lite_loose_items.csv` (10 per board, XKB X2541-A1NIB, LCSC C2938578). PCBWay's uploader rejects BOM rows with no placement, so add them to the order as a remark: *"Please also supply 10 × LCSC C2938578 jumper shunts per board, loose in the bag, not fitted."*
+   - 219 placed parts in 100 BOM lines; every BOM designator is in the CPL and vice versa. 94 parts are on the top side and 125 on the bottom, so the order is **double-sided assembly**.
    - **Through-hole parts:** J9 (OBD plug), J11 (fan header) and the ten jumper headers JP1–JP10.
-   - **96 lines have LCSC numbers, plus the loose shunts.** Each one was checked against the LCSC catalogue on 2026-12-03: the manufacturer part, package and ratings all match. The sourcing table is `tools/bom_sources.py`.
+   - **96 lines have LCSC numbers.** Each one was checked against the LCSC catalogue on 2026-12-03: the manufacturer part, package and ratings all match. The sourcing table is `tools/bom_sources.py`.
    - **Not on LCSC (PCBWay sources or you consign):** SIM7600G-H LCC module (not the -PCIE card), MAX7317AEE+T, GCT SIM8060-6-0-14-00 nano-SIM holder, and the Jiatel CR-PG001 OBD plug (through-hole).
    - **Low LCSC stock:** Bourns SRP7028A-8R2M (L1). The alternate is listed in the BOM notes.
    - **Substitutions forced by stock:**
