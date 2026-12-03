@@ -141,3 +141,14 @@ python tools\drc_summary.py drc.json
 - **Results:** DRC 0 violations / 0 warnings / 0 unconnected, parity 0, ERC 0, verify_fw 43/43, verify_v33 64/64, SIM7600 OK.
 - **Fab:** 219 parts, 100 lines plus the shunt line.
 - **J9:** the user's Amazon right-angle J1962M plug photo matches the footprint orientation (16 at +x, the 9–16 row further back). Docs stay on the Jiatel CR-PG001.
+
+## 2026-12-03 — assembler BOM matching fixes
+
+- **Loose shunts:** moved out of the BOM into `fab/OVMS-Lite_loose_items.csv`, because PCBWay/JLC reject BOM designators that are not in the CPL.
+- **J2:** GCT SIM8060-6-1-14-00-A (C2943124).
+  - GCT drawing decoding: SIM8060-6-[switch 0/1]-14-00-[A = tape & reel], with one PCB layout for all variants.
+  - The switch closes C5 to the shell (both GND).
+- **SW1/SW2/SW4:** KMR221GLFS → KMR241GLFS (C221682), for JLC stock.
+- **MAX7317 and SIM7600G-H LCC:** the owner will use global sourcing. Warned that the only LCSC-stocked SIM7600G-H is the -PCIE card.
+- **README:** now has the full OBD J9 1–16 pin table.
+- **project_notes.md:** brought up to date.
