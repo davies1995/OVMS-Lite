@@ -94,3 +94,17 @@ The SMBJ33CA starts conducting at 36.7 V and clamps at about 53 V at full pulse 
 
 - **JP1–JP10 changed from solder pads to 2.54 mm 1×2 pin headers** (XFCN PZ254V-11-02P) at the user's request. Ten long-handle shunts (XKB X2541-A1NIB) are supplied loose and all jumpers ship open. JP1–JP6 sit in a row above the OBD plug; JP7 is beside it; JP8, JP9 and JP10 are near the fan header, the expansion header and RV1.
 - **Pre-existing defect fixed:** C6, the TPS54360 type-II compensation capacitor on BUCK_CC, had been placed about 80 mm from U1 by the original auto-packer, with a long inner-layer trace on a high-impedance node. It is now 1.8 mm from R8, next to U1, and BUCK_CC is re-routed short.
+
+## External review (2026-12-08)
+
+A second agent reviewed the files. Each point was checked against the board and the datasheets:
+
+| # | Review point | Finding | Action |
+|---|---|---|---|
+| 1 | SW3 R/O and R/W legends swapped | **Not an error.** The C&K PCM12 contact diagram is drawn to the real pin spacing (1–2 = 3.0 mm, 2–3 = 1.5 mm): the slider at the pin-1 end joins 1–2, and moving it 1.5 mm toward pin 3 joins 2–3. On the board, pin 1 = +3V3 (read-only) is at y 75.25 and the R/O legend is beyond it at y 72.36; pin 3 = GND (read/write) is at y 79.75 and the R/W legend is at y 82.45. EG1215AA: same land and direction. | Added a first-board check: the R/O LED and `egpio input` port 9 read the switch node directly. |
+| 2 | Backup only solid near full charge; no low-battery cut-off | **Valid as a limit.** At 100 % duty, VBAT_MDM ≈ cell − ~0.15 Ω × I. LTE stays above 3.4 V down to a cell of ~3.7 V; 2G/3G bursts need ~3.8 V. No board UVLO, so the pack's protection circuit is the last line of defence. | Documented in the README (backup battery section). A hardware UVLO (supervisor on VSYS gating both buck ENs) is a possible rev B change. |
+| 3 | Read-only enforced only at the transceivers; firmware can go bus-off | **Valid.** With Rs forced high, any frame the firmware sends fails as a bit error, and the controller can reach bus-off. The car is unaffected. Polled values don't arrive in R/O. | README: listen-mode guidance, what to expect, and a bench check. |
+| 4 | VBAT_MDM is 0.6 mm traces, not a pour | **Mostly not an error.** There is a VBAT_MDM zone on In2: the main island is 983 mm² and joins the buck-side via (53.1, 62.1) to the C42/C43 and module-side vias. The 0.6 mm tracks are short tails from vias to pads (about 85 mm in total across all layers). Three small fill fragments near the buck are tied in by tracks. | README first-board check: scope VBAT_MDM at the bottom of TX bursts. |
+| 5 | Fan header marked 3.7 V but fed from +3V3 | **Error, fixed.** Q6 switches +3V3. | J11 value and silkscreen are now "FAN 3.3V"; README asks for a 3.3 V fan ≤ 150 mA. |
+
+Also fixed while checking: the README called the battery socket J1 (the expansion header); it is **J10**.

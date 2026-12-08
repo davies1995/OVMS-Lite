@@ -134,10 +134,10 @@ C('C18', '10uF', 'VSYS', 'GND', C0805, LCSC='C15850')
 C('C19', '22uF', '+3V3', 'GND', C0805, LCSC='C45783')
 LED('D8', 'GREEN PWR', 'PWR_LED_A', 'GND', LCSC='C72043')
 R('R18', '4.7K', '+3V3', 'PWR_LED_A', LCSC='C23162')
-# ---- optional 3.7 V cooling fan (precaution, normally unused): JST XH 2-pin, high-side P-FET from +3V3.
+# ---- optional 3.3 V cooling fan (use a 3.3 V-rated fan, <= 150 mA; a '3.7 V' fan runs slower) (precaution, normally unused): JST XH 2-pin, high-side P-FET from +3V3.
 # Off by default (MAX7317 ports power up released -> gate pulled to +3V3). Firmware: "egpio output 6 0" = ON,
 # "egpio output 6 1" = OFF (EGPIO_5 = MAX7317 P6). JP8 bridges the switch for always-on.
-part('J11', 'Connector_Generic:Conn_01x02', 'FAN 3.7V (JST XH)', 'Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical',
+part('J11', 'Connector_Generic:Conn_01x02', 'FAN 3.3V (JST XH)', 'Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical',
      {1: 'FAN_PWR', 2: 'GND'}, MPN='JST B2B-XH-A')
 part('Q6', 'Transistor_FET:AO3401A', 'AO3401A', SOT23, {1: 'FAN_G', 2: '+3V3', 3: 'FAN_PWR'})
 R('R93', '10K', '+3V3', 'FAN_G')

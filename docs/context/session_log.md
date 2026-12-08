@@ -152,3 +152,10 @@ python tools\drc_summary.py drc.json
 - **MAX7317 and SIM7600G-H LCC:** the owner will use global sourcing. Warned that the only LCSC-stocked SIM7600G-H is the -PCIE card.
 - **README:** now has the full OBD J9 1–16 pin table.
 - **project_notes.md:** brought up to date.
+
+## 2026-12-08: external review checked
+- SW3 legends: **correct.** The PCM12 contact diagram is drawn to pin spacing (1-2 = 3.0, 2-3 = 1.5 mm): slider at pin 1 closes 1-2. Board: pin 1 = +3V3 at y 75.25 with R/O at y 72.36; pin 3 = GND at y 79.75 with R/W at y 82.45.
+- VBAT_MDM: there is an In2 pour (main island 983 mm²) from the buck-side via (53.1, 62.1) to the C42/C43 and modem vias. The 0.6 mm tracks are only tails.
+- Fan: mislabelled 3.7 V while fed from +3V3. J11 value and silkscreen are now "FAN 3.3V". README asks for a fan ≤ 150 mA.
+- README: the battery socket was called J1; it is J10. Added R/O firmware behaviour (bit errors / bus-off, listen mode, no polled data), backup-battery voltage limits, and first-board checks.
+- Regenerated: ERC 0, DRC 0 / unconnected 0 / parity 0, verify_fw 43/43, verify_v33 64/64, fab outputs, images, schematic PDF.

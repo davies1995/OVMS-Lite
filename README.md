@@ -39,12 +39,16 @@ vehicle OVMS supports.
   - In read-only, 74LVC1G32 OR gates force every transceiver's `Rs` pin high. That's the same receive-only standby the firmware uses for listen mode, so nothing can transmit (not even ACK bits), whatever the firmware does.
   - It fails safe to read-only (100 kΩ pull-up). The amber **R/O** LED shows the mode.
   - Firmware can read the switch on expander port 9: `egpio input`.
+  - **The switch blocks transmission only at the transceivers. The firmware doesn't know about it.** If the vehicle module starts a bus in active mode and tries to send (OBD/UDS polling, wake-up or keep-alive frames, commands), each frame fails at the CAN controller as a bit error. The ESP32/MCP2515 then counts up errors and can go **bus-off**, so OVMS logs CAN errors and may stop receiving on that bus until it recovers. **The car never sees any of this**, because nothing reaches the wires.
+    - With the switch on R/O, start buses in listen mode where you have the choice (e.g. `can can1 start listen 500000` for manual logging), and expect only **broadcast** data: polled values (some SOH and cell data) don't arrive.
+    - On the Smart 453, check `can can1 status` on the bench to see whether the error counters climb. If they do, that is the read-only switch working, not a fault.
 - **Backup battery:** a 1S Li-Po (3.7 V, e.g. 5000 mAh) on a **JST-PH 2.0** socket keeps the module running when the car's 12 V is gone.
   - TP4056 charger at 600 mA, which charges only between about 3 °C and 45 °C (board NTC).
   - P-FET load-sharing: switchover is automatic.
-  - Both bucks run at 100 % duty on battery.
+  - Both bucks run at 100 % duty on battery, so on the Li-Po the modem rail is the cell voltage minus about 0.15 Ω × load current (pack, P-FET, buck switch, inductor). The SIM7600 needs ≥ 3.4 V at its pins. **LTE (≤ ~1 A peaks) stays reliable down to a cell voltage of about 3.7 V; 2G/3G fallback (up to 2 A bursts) about 3.8 V.** Below that the modem can drop out during transmit bursts while the ESP32 keeps running. In practice, plan on roughly the top half of the pack's capacity for full modem service.
+  - **There is no board-level low-battery cut-off.** Once the cell is below about 3.3 V the 3.3 V rail drops out and the ESP32 browns out. **Use a pack with a built-in protection circuit (PCM)**: almost all JST-PH Li-Po packs have one, and it disconnects the cell at about 2.5–3.0 V. The board recovers as soon as the car or USB-C power returns.
   - **Charges from USB-C too:** plug any USB-C charger into the side port (with or without the car) and the Li-Po charges at 600 mA; a full 5000 mAh charge takes about 9 h. The board runs normally from USB at the same time.
-  - **The battery socket is J1 (JST-PH): pin 1 = + and pin 2 = −.** Check the polarity of your battery lead before plugging it in.
+  - **The battery socket is J10 (JST-PH): pin 1 = + and pin 2 = −.** Check the polarity of your battery lead before plugging it in.
 - **Adjustable car-battery cut-off** (protects the 12 V battery):
   - A comparator (TLV7031 + REF3025) watches the car battery. Below the set point it switches the TPS54360 off, so the whole board runs from the Li-Po and the car supplies only about 55 µA.
   - The firmware still reads and reports the car battery voltage the whole time: the ADC divider is upstream of the cut-off.
@@ -53,7 +57,7 @@ vehicle OVMS supports.
   - **Fit a shunt on JP10** to disable the cut-off (needed if you run without a Li-Po, otherwise the board restarts in a loop when the car is below the set point).
   - The TPS54360's own UVLO (stop 6.25 V) stays as a backstop.
 - **microSD** (1-bit SDMMC, same pins as v3.3) and **USB-C console/programming** (CP2102N with DTR/RTS auto-reset) side by side on the left edge.
-- **Optional 3.7 V fan output**, normally unused: JST-XH 2-pin header, P-FET switch, off by default.
+- **Optional 3.3 V fan output**, normally unused: JST-XH 2-pin header switched from the +3V3 rail by a P-FET, off by default. Use a 3.3 V fan drawing 150 mA or less (it shares the ESP32's 3.3 V regulator).
   - `egpio output 6 0` turns it on and `egpio output 6 1` turns it off.
   - A shunt on JP8 makes it always-on.
 - **6 × M3 mounting holes** (plated, GND), two either side of the OBD plug.
@@ -218,6 +222,11 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 - The firmware's 12 V reading (`ADC_IN`) keeps following the car battery when the cut-off has moved the board onto the Li-Po. It only reads 0 if the car's 12 V is physically gone (unplugged). The stock 12 V alert works unchanged.
 - **Optional Li-Po voltage sense (not fitted):** R95/R96 (100 k/100 k) and C65 divide VBAT onto `BAT_SENSE`. Closing JP9 routes it to expansion pin EXP_1 for a future firmware or plug-in. Stock firmware ignores it.
 - Measure the sleep current on the prototype before leaving it plugged in long term.
+
+### First-board bring-up checks
+1. **Read-only switch:** before connecting to any car, check that the amber **R/O** LED is on with the slider at the **R/O** legend and off at **R/W**. Also check `egpio input` port 9 (1 = read-only). The legends follow the datasheet contact diagram (slider at pin 1 closes 1–2 = +3V3 = read-only), and the LED and port 9 read the switch node directly, so they confirm it on the real part.
+2. **Modem supply:** scope VBAT_MDM at C42/C43 while the modem registers and sends data, once on car power and once on the Li-Po. It should stay ≥ 3.4 V at the bottom of every burst. VBAT_MDM is a ~980 mm² In2 pour from the TPS62130 to the modem, with short 0.6 mm tails to the module pads and capacitors.
+3. **Cut-off:** set RV1 (10.1 × TP3), then lower a bench supply through the set point and check that the board moves to the Li-Po and back with about 0.6 V hysteresis.
 
 ## References (not redistributed here)
 

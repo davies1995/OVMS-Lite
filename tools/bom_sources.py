@@ -109,7 +109,7 @@ S = {
     ('microSD', 'microSD_HC_Hirose_DM3AT-SF-PEJM5'): ('C114218', 'Hirose', 'DM3AT-SF-PEJM5', ''),
     ('USB-C', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12'): ('C165948', 'Korean Hroparts', 'TYPE-C-31-M-12', ''),
     ('BATTERY 1S (JST-PH)', 'JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal'): ('C295747', 'JST', 'S2B-PH-SM4-TB(LF)(SN)', 'pin 1 = +'),
-    ('FAN 3.7V (JST XH)', 'JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical'): ('C158012', 'JST', 'B2B-XH-A(LF)(SN)', 'THT'),
+    ('FAN 3.3V (JST XH)', 'JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical'): ('C158012', 'JST', 'B2B-XH-A(LF)(SN)', 'THT'),
     ('*', 'PinHeader_1x02_P2.54mm_Vertical'): ('C492401', 'XFCN', 'PZ254V-11-02P', '2.54 mm 1x2 jumper header, THT; jumpers are OPEN by default (shunts supplied loose, see extra line)'),
     ('OBD2 MALE (J1962)', 'OBD2_Male_J1962_RA_Jiatel_CR-PG001'): ('', 'Jiatel', 'CR-PG001', 'THT, not on LCSC: PCBWay to source from Jiatel or consign. Meter-check pin 16 = outer row, +x end.'),
 }

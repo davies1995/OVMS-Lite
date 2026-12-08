@@ -133,7 +133,7 @@ for f in order:
 # --- other board-level labels --------------------------------------------------------------------------------------
 LABELS = [('PWR', 'D8', None), ('CHG', 'D5', None), ('FULL', 'D6', None), ('R/O ON', 'D9', None), ('NET', 'D13', None),
           ('+', 'J10', '1'), ('+', 'J11', '1'), ('RST', 'SW1', None),
-          ('BOOT', 'SW2', None), ('MDM PWR', 'SW4', None), ('FAN 3.7V', 'J11', None), ('BATT 1S', 'J10', None),
+          ('BOOT', 'SW2', None), ('MDM PWR', 'SW4', None), ('FAN 3.3V', 'J11', None), ('BATT 1S', 'J10', None),
           ('OVMS-Lite rev A', None, None)]
 for text, tref, tpad in LABELS:
     t = pcbnew.PCB_TEXT(board); t.SetText(text)

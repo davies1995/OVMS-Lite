@@ -37,7 +37,7 @@ Item,Qty,Designator,Value / Description,Package,Type,Side,Manufacturer,Mfr Part 
 36,1,J8,USB-C,USB_C_Receptacle_HRO_TYPE-C-31-M-12,SMD,Top,Korean Hroparts,TYPE-C-31-M-12,C165948,
 37,1,J9,OBD2 MALE (J1962),OBD2_Male_J1962_RA_Jiatel_CR-PG001,THT,Top,Jiatel,CR-PG001,,"THT, not on LCSC: PCBWay to source from Jiatel or consign. Meter-check pin 16 = outer row, +x end."
 38,1,J10,BATTERY 1S (JST-PH),JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal,SMD,Top,JST,S2B-PH-SM4-TB(LF)(SN),C295747,pin 1 = +
-39,1,J11,FAN 3.7V (JST XH),JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,THT,Top,JST,B2B-XH-A(LF)(SN),C158012,THT
+39,1,J11,FAN 3.3V (JST XH),JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,THT,Top,JST,B2B-XH-A(LF)(SN),C158012,THT
 40,10,"JP1,JP2,JP3,JP4,JP5,JP6,JP7,JP8,JP9,JP10",Jumper header 2.54 mm 1x2 (JP1-JP10),PinHeader_1x02_P2.54mm_Vertical,THT,Top,XFCN,PZ254V-11-02P,C492401,"2.54 mm 1x2 jumper header, THT; jumpers are OPEN by default (shunts supplied loose, see extra line)"
 41,1,L1,8.2uH Isat>=5.5A,L_Bourns_SRP7028A_7.3x6.6mm,SMD,Top,Bourns,SRP7028A-8R2M,C2041815,"low LCSC stock; alt SXN SMMS0630-8R2M (C128691, 7.3x6.6, Isat 6 A)"
 42,1,L2,1.0uH Isat>=4A,L_Coilcraft_XAL4020-XXX,SMD,Top,Sunlord,WPN4020H1R0MT,C98359,"4x4 mm, Isat 5.8 A, 26 mOhm; Coilcraft XAL4020-102ME is the reference part (not on LCSC)"

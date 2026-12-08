@@ -16942,7 +16942,7 @@
 				)
 			)
 		)
-		(property "Value" "FAN 3.7V (JST XH)"
+		(property "Value" "FAN 3.3V (JST XH)"
 			(at 1.25 4.6 0)
 			(layer "F.Fab")
 			(uuid "b2a5e588-a229-4bf9-9c77-1be1a1f36b19")
@@ -60201,7 +60201,7 @@
 			)
 		)
 	)
-	(gr_text "FAN 3.7V"
+	(gr_text "FAN 3.3V"
 		(at 113.253883 125.040404 0)
 		(layer "F.SilkS")
 		(uuid "0b6969ca-b85a-4105-9a9b-e76b5f6dfdfe")
