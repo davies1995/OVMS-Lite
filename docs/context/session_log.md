@@ -159,3 +159,10 @@ python tools\drc_summary.py drc.json
 - Fan: mislabelled 3.7 V while fed from +3V3. J11 value and silkscreen are now "FAN 3.3V". README asks for a fan ≤ 150 mA.
 - README: the battery socket was called J1; it is J10. Added R/O firmware behaviour (bit errors / bus-off, listen mode, no polled data), backup-battery voltage limits, and first-board checks.
 - Regenerated: ERC 0, DRC 0 / unconnected 0 / parity 0, verify_fw 43/43, verify_v33 64/64, fab outputs, images, schematic PDF.
+
+## 2026-12-08: Li-Po low-battery cut-off (UVLO) added
+- The owner chose to add it (cost about $0.40/board: the TLV7031 shares the existing BOM line, and the resistors are JLC basic parts, so there are no extended-part fees).
+- U21 TLV7031: IN+ = VSYS via R105 56k / R106 150k, R107 470k hysteresis to OUT, C71 100 nF filter; IN- = CUT_REF (U19 2.5 V). OUT = LV_EN drives U3 pin 13 (TPS62130 EN) and U4 pin 1 (TLV62569 EN). Off < 3.33 V, on > 3.73 V.
+- U19/U20 (and C66/C69) moved from +3V3 to VSYS so the car cut-off keeps Q7 on while the UVLO has +3V3 off; otherwise the two cut-offs would loop.
+- Board: strip_for_change on the six re-netted pads, add_parts (U21 cluster near U4, ~5 min), three Freerouting passes (the Power class forces 0.6 mm VSYS tracks, so the long VSYS feed to the U19 group would not route). New `tools/astar_route.py` grid A* router routed it at 0.25 mm (26.8 mm, 1 via). silk_tidy + sw3_rw_label re-run.
+- Results: DRC 0 / 0 unconnected / parity 0, ERC 0, verify_fw 46/46, verify_v33 64/64. BOM: 225 parts, 103 lines (96 top / 129 bottom).

@@ -79,7 +79,7 @@ part('U1', 'Regulator_Switching:TPS54360DDA', 'TPS54360DDA', 'Package_SO:TI_SO-P
 # which is this exact power stage. Loop checked with tools/tps54360_loop.py: PM >= 69 deg, fc 14-35 kHz.
 R('R3', '523K', 'VIN_PROT', 'BUCK_EN')       # UVLO start 8.0 V / stop 6.25 V (TI eq. 40/41), ~20 uA standby
 R('R4', '84.5K', 'BUCK_EN', 'GND')
-R('R5', '162K', 'BUCK_RT', 'GND', LCSC='C23178')           # fsw ~600 kHz
+R('R5', '162K', 'BUCK_RT', 'GND', LCSC='C22815')           # fsw ~600 kHz
 C('C5', '100nF', 'BUCK_BOOT', 'BUCK_SW', LCSC='C14663')
 DS('D3', 'SS56 (60V 5A)', 'GND', 'BUCK_SW', 'Diode_SMD:D_SMC', LCSC='C35722')  # catch diode
 L('L1', '8.2uH Isat>=5.5A', 'BUCK_SW', 'V5', 'Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm',
@@ -113,7 +113,7 @@ R('R13', '100K', 'V5', 'GND', LCSC='C25803')
 C('C13', '22uF', 'VSYS', 'GND', C0805, LCSC='C45783')
 # ---- modem supply: TPS62130 3 A buck, 3.94 V; 100 % duty on battery -> VBAT_MDM follows cell
 part('U3', 'Regulator_Switching:TPS62130', 'TPS62130RGT', 'Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias',
-     {1: 'MDM_SW', 4: None, 5: 'MDM_FB', 6: 'GND', 7: 'GND', 8: 'GND', 9: 'MDM_SS', 10: 'VSYS', 13: 'VSYS', 14: 'VBAT_MDM', 17: 'GND'})
+     {1: 'MDM_SW', 4: None, 5: 'MDM_FB', 6: 'GND', 7: 'GND', 8: 'GND', 9: 'MDM_SS', 10: 'VSYS', 13: 'LV_EN', 14: 'VBAT_MDM', 17: 'GND'})
 # TPS62130 output filter (datasheet SLVSAG7 Table 9-2 + TI app note SLVA463 Table 1): the LC corner must stay above
 # ~7 kHz. Modem bulk (SIMCom: >= 300 uF) + 2x22 uF ceramic = ~324 uF effective -> 1.0 uH gives 8.8 kHz (stable without
 # Cff; 2.2 uH would give ~5 kHz = TI 'unstable' region). 1 uH requires FSW = Low (2.5 MHz) -> pin 7 to GND.
@@ -126,7 +126,7 @@ C('C16', '22uF', 'VBAT_MDM', 'GND', C0805, LCSC='C45783')
 C('C17', '22uF', 'VBAT_MDM', 'GND', C0805, LCSC='C45783')
 # ---- 3.3 V: TLV62569 2 A buck, 100 % duty
 part('U4', 'Regulator_Switching:TLV62569DBV', 'TLV62569DBV', SOT235,
-     {1: 'VSYS', 2: 'GND', 3: 'V3_SW', 4: 'VSYS', 5: 'V3_FB'}, LCSC='C141836')
+     {1: 'LV_EN', 2: 'GND', 3: 'V3_SW', 4: 'VSYS', 5: 'V3_FB'}, LCSC='C141836')
 L('L3', '2.2uH 3A', 'V3_SW', '+3V3', 'Inductor_SMD:L_Coilcraft_XAL4020-XXX', LCSC='C408412')
 R('R16', '100K', '+3V3', 'V3_FB', LCSC='C25803')
 R('R17', '22.1K', 'V3_FB', 'GND', LCSC='C25981')
@@ -152,8 +152,11 @@ part('JP8', 'Jumper:Jumper_2_Open', 'FAN ALWAYS ON', 'Connector_PinHeader_2.54mm
 #   cut-off (falling)  = 10.1 x V(TP3 'CUT SET', measured while running from the car)
 #   reconnect (rising) = cut-off + ~0.55 V hysteresis.  RV1 range: TP3 ~0.98..1.38 V -> ~9.9..13.9 V.
 # Q7 gate has a pull-down so an unpowered comparator never blocks start-up. JP10 closed = cut-off disabled.
-part('U19', 'Reference_Voltage:REF3025', 'REF3025 2.5V', SOT23, {1: '+3V3', 2: 'CUT_REF', 3: 'GND'}, MPN='TI REF3025AIDBZR')
-C('C66', '100nF', '+3V3', 'GND')
+# U19/U20 run from VSYS (not +3V3) so the cut-off keeps holding the TPS54360 off while the Li-Po low-battery
+# cut-off below has switched +3V3 off (otherwise the two would oscillate). Hysteresis is now ~0.55-0.8 V, since
+# CUT_OUT high = VSYS = Li-Po voltage; the cut-off point itself (CUT_OUT low, TP3 reading) is unchanged.
+part('U19', 'Reference_Voltage:REF3025', 'REF3025 2.5V', SOT23, {1: 'VSYS', 2: 'CUT_REF', 3: 'GND'}, MPN='TI REF3025AIDBZR')
+C('C66', '100nF', 'VSYS', 'GND')
 C('C67', '100nF', 'CUT_REF', 'GND')
 R('R97', '27.4K', 'CUT_REF', 'CUT_PH')
 part('RV1', 'Device:R_Potentiometer_Trim', '10K 11-turn CUT-OFF ADJ', 'Potentiometer_SMD:Potentiometer_Bourns_3224W_Vertical',
@@ -165,13 +168,27 @@ R('R101', '1M', 'OBD_12V_F', 'CUT_SENSE')        # car-battery divider, ratio 10
 R('R102', '110K', 'CUT_SENSE', 'GND')
 C('C68', '100nF', 'CUT_SENSE', 'GND')
 part('U20', 'Comparator:TLV7031DBV', 'TLV7031DBV', SOT235,
-     {1: 'CUT_OUT', 2: 'GND', 3: 'CUT_SET', 4: 'CUT_SENSE', 5: '+3V3'}, MPN='TI TLV7031DBVR')
-C('C69', '100nF', '+3V3', 'GND')
+     {1: 'CUT_OUT', 2: 'GND', 3: 'CUT_SET', 4: 'CUT_SENSE', 5: 'VSYS'}, MPN='TI TLV7031DBVR')
+C('C69', '100nF', 'VSYS', 'GND')
 R('R103', '1K', 'CUT_OUT', 'CUT_G')
 R('R104', '100K', 'CUT_G', 'GND')
 part('Q7', 'Transistor_FET:2N7002', '2N7002', SOT23, {1: 'CUT_G', 2: 'GND', 3: 'BUCK_EN'}, LCSC='C8545')
 part('JP10', 'Jumper:Jumper_2_Open', 'CUT-OFF DISABLE', 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical', {1: 'CUT_G', 2: 'GND'})
 part('TP3', 'Connector:TestPoint', 'CUT SET x10', 'TestPoint:TestPoint_Pad_D1.0mm', {1: 'CUT_SET'})
+# ---- Li-Po low-battery cut-off (UVLO, added 2026-12-08 after external review). U21 compares VSYS (divided) with
+# the 2.5 V CUT_REF and drives EN of both bucks (U3 modem, U4 3.3 V) directly (push-pull, no pull-up needed).
+#   off  when VSYS falls below 2.5*(1 + (56k||470k)/150k)   = 3.33 V  (running: LV_EN high = VSYS)
+#   on   when VSYS rises above 2.5*(1 + 56k/(150k||470k))   = 3.73 V  (cut: LV_EN low)
+# A cell cut at 3.33 V under load rests at ~3.5 V, so the board stays off until car 12 V or USB-C returns
+# (VSYS ~4.6 V). On car/USB power VSYS is always above the threshold. C71 (tau ~4 ms) ignores TX-burst dips.
+# Off-state drain from the Li-Po: ~17 uA divider + REF3025/RV1 chain (~85 uA) + comparators (<1 uA).
+part('U21', 'Comparator:TLV7031DBV', 'TLV7031DBV', SOT235,
+     {1: 'LV_EN', 2: 'GND', 3: 'LV_SENSE', 4: 'CUT_REF', 5: 'VSYS'}, MPN='TI TLV7031DBVR')
+C('C70', '100nF', 'VSYS', 'GND')
+R('R105', '56K', 'VSYS', 'LV_SENSE')
+R('R106', '150K', 'LV_SENSE', 'GND')
+R('R107', '470K', 'LV_SENSE', 'LV_EN')            # hysteresis
+C('C71', '100nF', 'LV_SENSE', 'GND')
 for i, n in enumerate(['GND', 'OBD_12V', 'OBD_12V_F', 'VIN_PROT', 'V5', 'VSYS', 'VBAT_MDM', '+3V3']):
     FLAG('#FLG%02d' % (i + 1), n)
 

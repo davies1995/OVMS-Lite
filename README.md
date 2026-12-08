@@ -46,14 +46,18 @@ vehicle OVMS supports.
   - TP4056 charger at 600 mA, which charges only between about 3 °C and 45 °C (board NTC).
   - P-FET load-sharing: switchover is automatic.
   - Both bucks run at 100 % duty on battery, so on the Li-Po the modem rail is the cell voltage minus about 0.15 Ω × load current (pack, P-FET, buck switch, inductor). The SIM7600 needs ≥ 3.4 V at its pins. **LTE (≤ ~1 A peaks) stays reliable down to a cell voltage of about 3.7 V; 2G/3G fallback (up to 2 A bursts) about 3.8 V.** Below that the modem can drop out during transmit bursts while the ESP32 keeps running. In practice, plan on roughly the top half of the pack's capacity for full modem service.
-  - **There is no board-level low-battery cut-off.** Once the cell is below about 3.3 V the 3.3 V rail drops out and the ESP32 browns out. **Use a pack with a built-in protection circuit (PCM)**: almost all JST-PH Li-Po packs have one, and it disconnects the cell at about 2.5–3.0 V. The board recovers as soon as the car or USB-C power returns.
+  - **Low-battery cut-off (protects the Li-Po):** comparator U21 watches VSYS against the 2.5 V reference and switches off both the modem and 3.3 V regulators when VSYS falls below **3.33 V**. The board then draws only about 0.1 mA from the cell. It restarts only when VSYS rises above **3.73 V**: a cut cell rests at about 3.5 V, so in practice the board stays off until car 12 V or USB-C returns (VSYS ≈ 4.6 V) and the Li-Po starts recharging.
+    - A 100 nF filter (~4 ms) stops modem transmit bursts from tripping it.
+    - A Li-Po connected on its own below 3.73 V won't start the board: plug in USB-C or the car.
+    - A pack with its own protection circuit (PCM) is still recommended as a backstop.
   - **Charges from USB-C too:** plug any USB-C charger into the side port (with or without the car) and the Li-Po charges at 600 mA; a full 5000 mAh charge takes about 9 h. The board runs normally from USB at the same time.
   - **The battery socket is J10 (JST-PH): pin 1 = + and pin 2 = −.** Check the polarity of your battery lead before plugging it in.
 - **Adjustable car-battery cut-off** (protects the 12 V battery):
   - A comparator (TLV7031 + REF3025) watches the car battery. Below the set point it switches the TPS54360 off, so the whole board runs from the Li-Po and the car supplies only about 55 µA.
   - The firmware still reads and reports the car battery voltage the whole time: the ADC divider is upstream of the cut-off.
   - **Set with the 11-turn trimmer RV1:** with the car healthy, measure test point **TP3 "CUT SET"** to GND. **Cut-off voltage = 10.1 × TP3**; for example, 1.090 V means switch to the Li-Po below 11.0 V.
-  - Range is about 9.9–13.9 V. The board returns to car power about 0.6 V above the cut-off (hysteresis).
+  - Range is about 9.9–13.9 V. The board returns to car power about 0.55–0.8 V above the cut-off (hysteresis; it scales with the Li-Po voltage).
+  - The cut-off's reference and comparator run from VSYS, so they keep holding the board off even after the low-battery cut-off has turned the 3.3 V rail off.
   - **Fit a shunt on JP10** to disable the cut-off (needed if you run without a Li-Po, otherwise the board restarts in a loop when the car is below the set point).
   - The TPS54360's own UVLO (stop 6.25 V) stays as a backstop.
 - **microSD** (1-bit SDMMC, same pins as v3.3) and **USB-C console/programming** (CP2102N with DTR/RTS auto-reset) side by side on the left edge.
@@ -131,7 +135,7 @@ MAX7317 ports: **P0** modem power-key, **P1** SW_CTL (spare), **P2** CAN1 transc
 
 | Check | Tool | Result |
 |---|---|---|
-| Stock-firmware interface (every pin in `ovms_peripherals.h`) | `tools/verify_fw.py` (incl. 3 cut-off checks) | 43/43 |
+| Stock-firmware interface (every pin in `ovms_peripherals.h`) | `tools/verify_fw.py` (incl. 3 car cut-off + 3 low-battery cut-off checks) | 46/46 |
 | Component-level vs OVMS v3.3 mainboard + modem schematics (values and connections) | `tools/verify_v33.py` | 64/64 |
 | SIM7600G-H symbol vs Hardware Design V1.08 Table 3, and pad usage rules | `tools/verify_sim7600.py` | 135/135 pads, no rule violations |
 | SIM7600G-H footprint vs datasheet Fig 4 (overlay of all 135 pads) | `tools/gen_sim7600_fp.py`, `fp_overlay_check.py` | all pads coincide |
@@ -192,9 +196,9 @@ Board scripts run with KiCad's bundled Python (`C:\Program Files\KiCad\10.0\bin\
 1. **OBD-II connector:** J9 is the **Jiatel CR-PG001** right-angle male J1962 (PCB-mount, 2 × 8 tails at 4.00 mm pitch, rows 3.00 mm apart, Ø1.35 mm holes), built from its drawing rev C. The plug shroud overhangs the board edge by design. **Before soldering, check with a meter that the outer-row tail at the +x end is pin 16 (+12 V)** and the inner-row tail beside it is pin 8.
 2. **BOM / CPL / Gerbers for PCBWay are in [`fab/`](fab/)** (regenerate with `tools/make_fab.py`): `OVMS-Lite_BOM.csv`, `OVMS-Lite_CPL.csv`, `OVMS-Lite_gerbers.zip`, plus `OVMS-Lite_loose_items.csv` (not uploaded; see below).
    - **Jumper shunts:** these are listed separately in `fab/OVMS-Lite_loose_items.csv` (10 per board, XKB X2541-A1NIB, LCSC C2938578). PCBWay's uploader rejects BOM rows with no placement, so add them to the order as a remark: *"Please also supply 10 × LCSC C2938578 jumper shunts per board, loose in the bag, not fitted."*
-   - 219 placed parts in 100 BOM lines; every BOM designator is in the CPL and vice versa. 94 parts are on the top side and 125 on the bottom, so the order is **double-sided assembly**.
+   - 225 placed parts in 103 BOM lines; every BOM designator is in the CPL and vice versa. 96 parts are on the top side and 129 on the bottom, so the order is **double-sided assembly**.
    - **Through-hole parts:** J9 (OBD plug), J11 (fan header) and the ten jumper headers JP1–JP10.
-   - **96 lines have LCSC numbers.** Each one was checked against the LCSC catalogue on 2026-12-03: the manufacturer part, package and ratings all match. The sourcing table is `tools/bom_sources.py`.
+   - **100 lines have LCSC numbers.** Each one was checked against the LCSC catalogue on 2026-12-03: the manufacturer part, package and ratings all match. The sourcing table is `tools/bom_sources.py`.
    - **Not on LCSC (PCBWay sources or you consign):** SIM7600G-H LCC module (not the -PCIE card), MAX7317AEE+T, and the Jiatel CR-PG001 OBD plug (through-hole).
    - **Nano-SIM J2** is GCT **SIM8060-6-1-14-00-A** (C2943124). This is the card-detect-switch, tape-and-reel version of the -6-0-14-00 footprint: same body and PCB layout per the GCT drawing, and its switch only shorts GND to GND here. **Do not accept an auto-matched different nano-SIM holder** (e.g. "NANOSIM-6P-H135"): its land pattern is different.
    - **U.FL J3–J5:** if the assembler shows C88374 with no stock, pick an in-stock U.FL-compatible (IPEX MHF I, 2 × 2 mm) receptacle, such as TE 1909763-1 (C392444) or BAT Wireless BWIPX-1-001E (C496552). They use the same land pattern.

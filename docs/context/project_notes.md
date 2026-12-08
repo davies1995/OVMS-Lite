@@ -1,4 +1,4 @@
-# OVMS-Lite: project notes (state as of 2026-12-08, rev A, ready for assembly quotes)
+# OVMS-Lite: project notes (state as of 2026-12-08, rev A + Li-Po UVLO, ready for assembly quotes)
 
 ## What it is
 An OVMS v3.3-compatible module (ESP32-WROVER-E-N16R8 + 3× CAN + SIM7600G-H) that plugs straight into OBD-II and runs
@@ -9,7 +9,7 @@ Built for turnkey assembly (PCBWay or JLCPCB). The fab package is in `fab/`.
 - Schematic generated from `tools/design.py`: ERC 0.
 - PCB routed: 61×120 mm, 4 layers, parts on both sides.
 - DRC: 0 errors, 0 warnings, 0 unconnected, schematic parity 0.
-- Verification: firmware interface 43/43 (incl. cut-off), OVMS v3.3 component-level 64/64, SIM7600G-H pin table 135/135.
+- Verification: firmware interface 46/46 (incl. car and Li-Po cut-offs), OVMS v3.3 component-level 64/64, SIM7600G-H pin table 135/135.
 - BOM: every LCSC number checked against the LCSC catalogue (`tools/bom_sources.py`). `tools/make_fab.py` builds the BOM, CPL, Gerbers and loose-items list.
 - Repo: https://github.com/davies1995/OVMS-Lite (public). `C:\home\claude\OVMS-Lite` is the working copy.
 
@@ -54,5 +54,5 @@ Pull-ups 10 k on CS, P0–P3 (as v3.3).
 2. Meter-check OBD pin 16 / pins 4–5 on the actual plug; check battery pack polarity (J10 pin 1 = +).
 3. Mechanical fit at the Smart's OBD socket (board is 120 mm long), and measure the sleep current.
 4. Keep the R/O switch in READ-ONLY on the Smart (HV contactor counter warning). In R/O the firmware may log CAN TX errors or go bus-off on a bus it started in active mode, and polled values do not arrive (README).
-5. Backup limits: no board UVLO (rely on the pack PCM). Full modem service down to a cell of ~3.7 V (LTE) or ~3.8 V (2G/3G). A hardware UVLO (supervisor on VSYS gating both buck ENs) is a rev B candidate.
+5. Backup limits: full modem service down to a cell of ~3.7 V (LTE) or ~3.8 V (2G/3G). Li-Po UVLO (U21, added 2026-12-08): both bucks off below VSYS 3.33 V, back on above 3.73 V (in practice when car/USB returns). Car cut-off U19/U20 now run from VSYS.
 6. First-board checks (README): R/O LED vs slider, VBAT_MDM scope at TX bursts (>= 3.4 V), cut-off hysteresis.

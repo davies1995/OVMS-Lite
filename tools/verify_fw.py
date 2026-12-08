@@ -145,6 +145,21 @@ check('Cut-off Q7 drain = TPS54360 EN, source = GND, gate pull-down + JP10 disab
       netof('Q7', '3') == netof('U1', '3') and netof('Q7', '2') == 'GND' and
       netof('R104', '1') == netof('Q7', '1') and netof('R104', '2') == 'GND' and
       {netof('JP10', '1'), netof('JP10', '2')} == {netof('Q7', '1'), 'GND'})
+# Li-Po low-battery cut-off (UVLO): U21 gates both bucks; the car cut-off must stay powered while +3V3 is off
+vsys = netof('Q1', '2')
+check('Car cut-off REF3025 and TLV7031 run from VSYS (alive while the UVLO has +3V3 off)',
+      netof('U19', '1') == vsys and netof('U20', '5') == vsys, (netof('U19', '1'), netof('U20', '5')))
+check('UVLO comparator U21: VDD = VSYS, IN- = 2.5 V ref, IN+ = VSYS divider, OUT = EN of U3 (modem) and U4 (3.3 V)',
+      netof('U21', '5') == vsys and netof('U21', '4') == netof('U19', '2') and netof('U21', '3') == netof('R106', '1') and
+      netof('U21', '1') == netof('U3', '13') == netof('U4', '1') and netof('U3', '13') != vsys)
+import re as _re, design
+def _val(ref):
+    v = next(c['value'] for c in design.COMPONENTS if c['ref'] == ref)
+    m = _re.match(r'([\d.]+)([KM]?)', v); return float(m.group(1)) * {'': 1, 'K': 1e3, 'M': 1e6}[m.group(2)]
+_rt, _rb, _rh = _val('R105'), _val('R106'), _val('R107')
+_p = lambda a, b: a * b / (a + b)
+vf, vr = 2.5 * (1 + _p(_rt, _rh) / _rb), 2.5 * (1 + _rt / _p(_rb, _rh))
+check('UVLO thresholds: off %.2f V (3.2-3.45), on %.2f V (3.65-3.85)' % (vf, vr), 3.2 <= vf <= 3.45 and 3.65 <= vr <= 3.85)
 
 bad = [r for r in results if not r[0]]
 for ok, d, det in results:
